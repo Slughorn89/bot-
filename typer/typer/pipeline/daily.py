@@ -92,7 +92,28 @@ def fetch(engine: sa.Engine, as_of=None) -> dict:
     teams = teams.drop_duplicates("name", keep="last")
     db.upsert(engine, db.participants, teams.to_dict("records"), ["sport", "name"])
     stats["fixtures"] = len(fx)
+    stats["nazwy_odblokowane"] = resolve_pending(engine)
     return stats
+
+
+def resolve_pending(engine: sa.Engine) -> int:
+    """Nazwy w kolejce recznego mapowania sprawdzane ponownie wzgledem WSZYSTKICH druzyn ligi (nie tylko meczow
+    danego dnia) i aktualnych aliasow. Rozstrzygniete pewnie (alias, dokladna nazwa) przechodza na 'auto'."""
+    from typer.entities.mapping import resolve
+    pend = db.read_df(engine, "SELECT source, league, raw_name FROM entity_map WHERE status = 'pending'")
+    if pend.empty:
+        return 0
+    teams = db.read_df(engine, "SELECT DISTINCT league, home AS name FROM events")
+    by_lg = {lg: sorted(g["name"]) for lg, g in teams.groupby("league")}
+    rows = []
+    for r in pend.itertuples(index=False):
+        m = resolve(r.raw_name, by_lg.get(r.league, []))
+        if m.canonical and m.status in ("alias", "auto") and m.score >= 0.999:
+            rows.append(dict(source=r.source, league=r.league, raw_name=r.raw_name, canonical=m.canonical,
+                             score=m.score, status="auto"))
+    if rows:
+        db.upsert(engine, db.entity_map, rows, ["source", "league", "raw_name"])
+    return len(rows)
 
 
 def _fixtures_from_db(engine: sa.Engine, day) -> pd.DataFrame:

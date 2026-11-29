@@ -160,8 +160,13 @@ def build_payload(engine: sa.Engine, day=None) -> dict:
     inne = []
     alerts_file = LIVE_DIR / "alerts.json"
     if alerts_file.exists():
-        for a in json.loads(alerts_file.read_text())[-5:]:
-            inne.append(dict(typ="źródło danych", segment="", od=a["ts"], info=a["msg"]))
+        # tylko swieze alarmy (od poczatku dnia poprzedniego): stare nie wisza w raporcie w nieskonczonosc
+        cut = pd.Timestamp(day, tz="UTC") + pd.Timedelta(days=1) - pd.Timedelta(hours=48)
+        for a in json.loads(alerts_file.read_text())[-20:]:
+            ts = pd.to_datetime(a["ts"].replace(" UTC", ""), utc=True, errors="coerce")
+            if pd.notna(ts) and ts >= cut:
+                inne.append(dict(typ="źródło danych", segment="", od=a["ts"], info=a["msg"]))
+        inne = inne[-5:]
     p["alarmy"] = render.alarmy(rep_ref.get("dryf", {}) if rep_ref else {}, inne)
     j = db.read_df(engine, "SELECT * FROM error_journal ORDER BY id DESC LIMIT 20")
     p["wnioski"] = []
