@@ -329,7 +329,8 @@ def predict(engine: sa.Engine, as_of=None, role: str | None = None, lead_minutes
     if fx.empty:
         log.info("brak meczow w terminarzu")
         return pd.DataFrame()
-    now = datetime.now(timezone.utc)
+    # tryb odtworzeniowy: czas typu = symulowany poczatek dnia as_of (nie prawdziwe "teraz" po fakcie)
+    now = pd.Timestamp(today, tz="UTC").to_pydatetime() if as_of else datetime.now(timezone.utc)
     frames: dict = {}
     out = []
     for v in vs:

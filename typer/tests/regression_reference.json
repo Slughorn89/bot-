@@ -1,15 +1,15 @@
 {
- "n": 14379.0,
- "ll_1x2": 0.992492,
- "ll_ou": 0.678311,
- "ll_btts": 0.68723,
+ "n": 14588.0,
+ "ll_1x2": 0.99323,
+ "ll_ou": 0.678517,
+ "ll_btts": 0.687251,
  "ll_1x2_m": 0.984671,
  "mkt_1x2": 0.970747,
  "ll_ou_m": 0.677061,
  "mkt_ou": 0.670878,
- "ece": 0.006074,
+ "ece": 0.005976,
  "data_ref": "25882a58a736daf7ece3781940eac17ae1117a66",
  "okres": "2018-07-01..2025-06-30",
- "parser_version": 2,
- "zmiana": "2026-11-04: naprawa rozjazdow nazw (experiments.md wpis 12)"
+ "parser_version": 5,
+ "zmiana": "2026-12-01: +209 meczow Ekstraklasy 2024-10..2025-06 z football-data.co.uk (wpis 34). Bez nich metryki identyczne z poprzednia referencja (14379, ll_1x2 0.992492)"
 }
