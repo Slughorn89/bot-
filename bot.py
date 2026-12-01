@@ -30,6 +30,7 @@ class TradingBot:
             api_key=cfg.API_KEY,
             api_secret=cfg.API_SECRET,
             dry_run=cfg.DRY_RUN,
+            paper_balance=cfg.PAPER_BALANCE,
         )
 
         self.strategy = get_strategy(cfg.STRATEGY, cfg.BEST_PARAMS_FILE)
@@ -52,6 +53,7 @@ class TradingBot:
 
         self.running = False
         self._last_candle = None  # timestamp of the last closed candle already evaluated
+        self._restore_state(trade_log.get_state()["status"])
         trade_log.update_status(
             started_at=datetime.now(timezone.utc).isoformat(),
             strategy=cfg.STRATEGY,
@@ -65,6 +67,40 @@ class TradingBot:
             f"Bot initialized | Pair: {self.pair} | TF: {self.timeframe} | "
             f"Strategy: {cfg.STRATEGY} | DryRun: {self.dry_run} | Whales: {cfg.WHALE_MODE}"
         )
+
+    def _restore_state(self, prev: dict):
+        """After a restart, keep managing a position the previous run opened.
+
+        Without this the bot would forget its stop loss while still holding the
+        coins, and could even buy a second time on the next BUY signal."""
+        if prev.get("pair") != self.pair or prev.get("dry_run") != self.dry_run:
+            return
+        base = self.pair.split("/")[0]
+        pos = prev.get("current_position") or None
+        if self.dry_run and prev.get("paper_balance"):
+            self.exchange.restore_paper_balances(prev["paper_balance"])
+        if not pos or pos.get("side") != "long":
+            return
+        saved = float(pos.get("amount") or 0.0)
+        if self.dry_run and self.exchange.get_free_balance(base) <= 0:
+            self.exchange.restore_paper_balances({**self.exchange.paper_balances(), base: saved})
+        try:
+            held = self.exchange.get_free_balance(base)
+        except Exception as e:
+            log.error(f"Cannot read {base} balance; saved position NOT restored: {e}")
+            return
+        if saved <= 0 or held < 0.5 * saved:
+            log.warning(f"Saved {base} position not restored: account holds {held:.8f} of {saved:.8f} "
+                        f"(closed outside the bot?)")
+            return
+        amount = min(saved, held)
+        cost = pos.get("cost")
+        self.risk.open_position(self.pair, "long", float(pos["entry_price"]), amount,
+                                stop_loss=float(pos["stop_loss"]), take_profit=pos.get("take_profit"),
+                                custom_exits=True,
+                                cost=float(cost) * amount / saved if cost else None)
+        log.warning(f"Restored open position from the previous run: {amount:.8f} {base} "
+                    f"@ {float(pos['entry_price']):.4f}, SL {float(pos['stop_loss']):.4f}")
 
     # ------------------------------------------------------------------ tick
     def tick(self):
@@ -97,20 +133,20 @@ class TradingBot:
         trade_log.add_signal(result.signal.value, price, result.reason)
 
         if result.signal == Signal.BUY and self.pair not in self.risk.positions:
-            if self._whales_block_entry():
+            if self._whales_block_entry(price):
                 return
             self._open_long(price, result)
         elif result.signal == Signal.SELL and self.pair in self.risk.positions:
             self._close_trade(price, "strategy_signal")
 
-    def _whales_block_entry(self) -> bool:
+    def _whales_block_entry(self, price: float) -> bool:
         if not self.whales or self.cfg.WHALE_MODE != "filter":
             return False
         snap = self.whales.snapshot()
         if snap.updated_at and snap.score <= -self.cfg.WHALE_BLOCK_SCORE:
             log.warning(f"BUY blocked by whale filter (score {snap.score:+.2f}, "
                         f"net flow ${snap.flow_usd:,.0f})")
-            trade_log.add_signal("BLOCKED", 0.0, f"whale score {snap.score:+.2f}")
+            trade_log.add_signal("BLOCKED", price, f"BUY blocked: whale score {snap.score:+.2f}")
             return True
         return False
 
@@ -125,6 +161,7 @@ class TradingBot:
                 "amount": pos.amount,
                 "stop_loss": pos.stop_loss,
                 "take_profit": pos.take_profit,
+                "cost": pos.cost,
                 "current_pnl_pct": pos.current_pnl(current_price) * 100,
             }
         whale = None
@@ -134,11 +171,13 @@ class TradingBot:
                      "top_trader_shift": s.top_trader_shift, "hl_net_usd_1h": s.hl_net_usd_1h,
                      "hl_tracked": s.hl_tracked, "sources_ok": s.sources_ok,
                      "updated_at": s.updated_at}
+        extra = {"paper_balance": self.exchange.paper_balances()} if self.dry_run else {}
         trade_log.update_status(
             current_position=pos_dict,
             equity=self.exchange.get_free_balance("USDT"),
             last_price=current_price,
             whale=whale,
+            **extra,
         )
 
     # ----------------------------------------------------------------- orders
@@ -155,39 +194,63 @@ class TradingBot:
             return
 
         order = self.exchange.place_market_order(self.pair, "buy", amount)
-        if order:
-            fill = order.get("price", price)
-            if custom:
-                tp = fill + result.target_distance if result.target_distance else None
-                self.risk.open_position(self.pair, "long", fill, amount,
-                                        stop_loss=fill - result.stop_distance,
-                                        take_profit=tp, custom_exits=True)
-            else:
-                self.risk.open_position(self.pair, "long", fill, amount)
+        if not order:
+            return
+        # Track what was really bought: the average fill and the coins we received
+        # (a fee charged in the base coin makes them less than requested).
+        fill, got = order["price"], order["amount"]
+        if custom:
+            tp = fill + result.target_distance if result.target_distance else None
+            self.risk.open_position(self.pair, "long", fill, got,
+                                    stop_loss=fill - result.stop_distance,
+                                    take_profit=tp, custom_exits=True, cost=order["quote"])
+        else:
+            self.risk.open_position(self.pair, "long", fill, got, cost=order["quote"])
 
     def _close_trade(self, price: float, reason: str):
         pos = self.risk.positions.get(self.pair)
         if not pos:
             return
 
-        order = self.exchange.place_market_order(self.pair, "sell", pos.amount)
-        if order:
-            pnl_pct = pos.current_pnl(price) * 100
-            pnl_usdt = (price - pos.entry_price) * pos.amount
-            log.info(
-                f"Trade closed [{reason}] | Entry: {pos.entry_price:.4f} | "
-                f"Exit: {price:.4f} | PnL: {pnl_pct:+.2f}% ({pnl_usdt:+.4f} USDT)"
-            )
-            trade_log.add_trade(
-                side=pos.side,
-                entry_price=pos.entry_price,
-                exit_price=price,
-                amount=pos.amount,
-                pnl_usdt=pnl_usdt,
-                pnl_pct=pnl_pct,
-                reason=reason,
-            )
-            self.risk.close_position(self.pair)
+        base = self.pair.split("/")[0]
+        amount = pos.amount
+        if not self.dry_run:
+            try:
+                held = self.exchange.get_free_balance(base)
+            except Exception as e:
+                log.error(f"Cannot read {base} balance before closing, trying the full amount: {e}")
+                held = amount
+            if held < 0.5 * amount:
+                log.error(f"Close [{reason}]: only {held:.8f} {base} free of {amount:.8f}; "
+                          f"position dropped from the bot (closed outside it?)")
+                trade_log.add_signal("NO_BALANCE", price,
+                                     f"{reason}: {base} not on the account, position dropped (closed outside the bot?)")
+                self.risk.close_position(self.pair)
+                return
+            amount = min(amount, held)
+
+        order = self.exchange.place_market_order(self.pair, "sell", amount)
+        if not order:
+            log.error(f"Close [{reason}] failed; the position stays open and will be retried next poll")
+            return
+        exit_px, sold = order["price"], order["amount"]
+        basis = pos.cost * sold / pos.amount if pos.amount else pos.cost
+        pnl_usdt = order["quote"] - basis          # fees on both sides included
+        pnl_pct = pnl_usdt / basis * 100 if basis else 0.0
+        log.info(
+            f"Trade closed [{reason}] | Entry: {pos.entry_price:.4f} | "
+            f"Exit: {exit_px:.4f} | PnL: {pnl_pct:+.2f}% ({pnl_usdt:+.4f} USDT, fees included)"
+        )
+        trade_log.add_trade(
+            side=pos.side,
+            entry_price=pos.entry_price,
+            exit_price=exit_px,
+            amount=sold,
+            pnl_usdt=pnl_usdt,
+            pnl_pct=pnl_pct,
+            reason=reason,
+        )
+        self.risk.close_position(self.pair)
 
     # -------------------------------------------------------------------- run
     def run(self, interval_seconds: Optional[int] = None):
@@ -195,6 +258,7 @@ class TradingBot:
         interval = interval_seconds or min(self.cfg.POLL_SECONDS, tf)
 
         self.running = True
+        trade_log.update_status(poll_seconds=interval)  # panel uses it to detect a silent bot
         if self.whales:
             self.whales.start()
         log.info(f"Bot started. Polling every {interval}s (strategy acts once per closed {self.timeframe} candle).")

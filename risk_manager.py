@@ -65,7 +65,7 @@ class RiskManager:
     def open_position(self, pair: str, side: str, entry_price: float,
                       amount: float, stop_loss: Optional[float] = None,
                       take_profit: Optional[float] = None,
-                      custom_exits: bool = False) -> Optional[Position]:
+                      custom_exits: bool = False, cost: Optional[float] = None) -> Optional[Position]:
         if not self.can_open_trade(pair):
             return None
 
@@ -80,7 +80,7 @@ class RiskManager:
             amount=amount,
             stop_loss=stop_loss,
             take_profit=take_profit,
-            cost=entry_price * amount,
+            cost=entry_price * amount if cost is None else cost,
         )
         self.positions[pair] = position
         log.info(

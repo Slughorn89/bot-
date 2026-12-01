@@ -38,17 +38,21 @@ class TradeLog:
             self._trades.extend(data.get("trades", []))
             self._whale_events.extend(data.get("whale_events", []))
             self._status.update(data.get("status", {}))
-        except Exception:
-            pass
+        except Exception as e:  # keep running, but say why the history is gone
+            print(f"[trade_log] could not read {self.path}: {e}; starting with an empty log")
 
     def _save(self):
-        with open(self.path, "w") as f:
+        # Write to a temp file and swap it in: a crash mid-write must not leave a
+        # truncated log (which _load would then silently discard, losing history).
+        tmp = f"{self.path}.tmp"
+        with open(tmp, "w") as f:
             json.dump({
                 "signals": list(self._signals),
                 "trades": list(self._trades),
                 "whale_events": list(self._whale_events),
                 "status": self._status,
             }, f, indent=2)
+        os.replace(tmp, self.path)
 
     @staticmethod
     def _now() -> str:

@@ -113,8 +113,9 @@ class WhaleWatcher:
     # ---------------------------------------------------------------- sources
     def _emit(self, ev: dict):
         ev["ts"] = time.time()
+        shown = ev.get("delta_usd", ev.get("usd", 0))  # for position changes the change is the news
         log.warning(f"WHALE {ev['source']} {ev['kind']} {ev.get('coin', self.base)} "
-                    f"${abs(ev.get('usd', 0)):,.0f}")
+                    f"${abs(shown):,.0f}")
         try:
             self.on_event(ev)
         except Exception as e:  # never let a UI callback kill the watcher

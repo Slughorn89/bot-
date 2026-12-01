@@ -2233,11 +2233,11 @@ function Format-HtmlText([string]$t) { if (-not $t) { return '' }; return [Syste
 
 $css = @'
 body{font-family:Segoe UI,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1d2433;line-height:1.5;background:#fafbfc}
-h1{font-size:1.6em;margin-bottom:4px}h2{margin-top:32px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+h1{font-size:1.75em;margin-bottom:4px}h2{font-size:1.35em;margin-top:32px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
 .meta{color:#5b6475;font-size:.9em}.verdict{background:#fff;border:1px solid #d9dee8;border-radius:8px;padding:14px 18px}
-.card{background:#fff;border:1px solid #d9dee8;border-left:6px solid #999;border-radius:6px;padding:10px 14px;margin:12px 0}
-.k-POTWIERDZONE{border-left-color:#c62828}.k-PODEJRZANE{border-left-color:#ef8f00}.k-DO_WYJASNIENIA{border-left-color:#1e6fd9}
-.card h3{margin:2px 0 8px;font-size:1.05em}.q{background:#eef4ff;padding:6px 10px;border-radius:4px;margin-bottom:6px}
+.card{background:#fff;border:1px solid #d9dee8;border-radius:6px;padding:10px 14px;margin:12px 0}
+.k-POTWIERDZONE{background:#fff5f5;border-color:#e8a4a4}.k-PODEJRZANE{background:#fffaf0;border-color:#efc27a}.k-DO_WYJASNIENIA{background:#f5f9ff;border-color:#a9c6ee}
+.card h3{margin:2px 0 8px;font-size:1.08em}.q{background:#eef4ff;padding:6px 10px;border-radius:4px;margin-bottom:6px}
 code{background:#f1f3f6;padding:1px 4px;border-radius:3px;font-size:.88em;word-break:break-all}
 table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #d9dee8;padding:6px 8px;text-align:left;vertical-align:top;font-size:.92em}
 th{background:#f1f3f6}.counts span{display:inline-block;margin-right:14px;font-weight:600}.c1{color:#c62828}.c2{color:#ef8f00}.c3{color:#1e6fd9}
