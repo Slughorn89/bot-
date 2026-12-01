@@ -12,6 +12,7 @@ class Config:
         self.TRADING_PAIR = os.getenv("TRADING_PAIR", "BTC/USDT")
         self.TIMEFRAME = os.getenv("TIMEFRAME", "1h")
         self.DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
+        self.PAPER_BALANCE = float(os.getenv("PAPER_BALANCE", "1000"))  # starting USDT of the paper account
         self.MAX_POSITION_SIZE = float(os.getenv("MAX_POSITION_SIZE", "0.1"))
         self.STOP_LOSS_PCT = float(os.getenv("STOP_LOSS_PCT", "0.02"))
         self.TAKE_PROFIT_PCT = float(os.getenv("TAKE_PROFIT_PCT", "0.04"))

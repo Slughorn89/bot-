@@ -56,6 +56,13 @@ Zdarzenia widać w panelu dashboardu. Szukanie "pozycji za miliony" na zewnętrz
 * Strategia reaguje **raz na zamkniętą świecę** (tak jak w backteście, brak repaintingu); stopy/targety sprawdzane co `POLL_SECONDS`.
 * Stop w trybie LIVE jest sprawdzany co kilkadziesiąt sekund po stronie bota (nie jako zlecenie na giełdzie) – przy gwałtownym ruchu fill może być gorszy niż w backteście.
 * `python main.py` – konsola, `python dashboard.py` – wykres (lightweight-charts) + panel wielorybów.
+* **Wypełnienia zleceń:** bot zapisuje średnią cenę wypełnienia i ilość monet faktycznie otrzymanych
+  (prowizja w BTC zmniejsza ilość do sprzedania). PnL transakcji liczony jest z prowizjami po obu stronach.
+* **Restart:** otwarta pozycja zapisana w `trade_log.json` jest przejmowana po ponownym uruchomieniu
+  (ta sama para i ten sam tryb), razem ze stop lossem. W trybie LIVE tylko wtedy, gdy monety nadal są na koncie.
+  Jeśli przy zamknięciu monet już nie ma, bot usuwa pozycję i zapisuje sygnał `NO_BALANCE` zamiast ponawiać sprzedaż w nieskończoność.
+* **PAPER:** konto papierowe startuje z `PAPER_BALANCE` USDT (domyślnie 1000), płaci 0,1% prowizji jak backtest
+  i jest kontynuowane po restarcie.
 
 ### Panel: jak czytać stan
 

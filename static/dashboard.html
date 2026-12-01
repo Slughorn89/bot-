@@ -43,6 +43,7 @@
     }
     ::selection { background: rgba(91, 140, 255, 0.35); color: var(--text-strong); }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sidebar:focus-visible { outline-offset: -2px; }
     .visually-hidden {
       position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
       overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -260,7 +261,7 @@
           <div class="stat"><dt>Trafione</dt><dd id="win-rate" class="na">brak danych</dd></div>
           <div class="stat"><dt>PnL zrealizowany</dt><dd id="total-pnl" class="na">brak danych</dd></div>
         </dl>
-        <p class="note">Wynik z logu tego bota. Mała liczba transakcji to szum, nie przewaga.</p>
+        <p class="note">Wynik z logu tego bota, z prowizjami. Mała liczba transakcji to szum, nie przewaga.</p>
       </section>
 
       <section class="panel" aria-labelledby="h-whales">
@@ -445,12 +446,17 @@
       const amt = isNum(pos.amount) ? ' · ' + fmtNum(pos.amount, 4) + ' ' + esc(base) : '';
       setValHtml('pos-side', esc((pos.side || '').toUpperCase()) + '<small>' + amt + '</small>', long ? 'pos' : 'neg');
 
-      let usd = '';
-      if (isNum(pos.amount) && isNum(s.last_price) && isNum(pos.entry_price)) {
+      // z kosztem wejscia (z prowizja) wynik otwarty liczy sie tak samo jak PnL zrealizowany
+      let pct = pos.current_pnl_pct, usd = '';
+      if (long && isNum(pos.amount) && isNum(s.last_price) && isNum(pos.cost) && pos.cost > 0) {
+        const u = s.last_price * pos.amount - pos.cost;
+        pct = u / pos.cost * 100;
+        usd = ' <small>' + esc(signed(u, 2)) + ' USDT</small>';
+      } else if (isNum(pos.amount) && isNum(s.last_price) && isNum(pos.entry_price)) {
         const u = (long ? s.last_price - pos.entry_price : pos.entry_price - s.last_price) * pos.amount;
         usd = ' <small>' + esc(signed(u, 2)) + ' USDT</small>';
       }
-      setValHtml('pos-pnl', esc(signed(pos.current_pnl_pct, 2)) + '%' + usd, tone(pos.current_pnl_pct));
+      setValHtml('pos-pnl', esc(signed(pct, 2)) + '%' + usd, tone(pct));
 
       const dist = p => (isNum(p) && isNum(s.last_price) && s.last_price > 0)
         ? ' <small>' + esc(signed((p / s.last_price - 1) * 100, 1)) + '%</small>' : '';
@@ -524,10 +530,12 @@
     }
 
     // ---------- listy ----------
+    // BLOCKED: filtr wielorybow zatrzymal BUY; NO_BALANCE: monety zniknely z konta przed zamknieciem
+    const SIGNAL_TONE = { BUY: 'pos', SELL: 'neg', BLOCKED: 'warn-text', NO_BALANCE: 'warn-text' };
     function renderSignals(s, signals) {
       const list = signals.slice(-10).reverse();
       $('signals').innerHTML = list.length ? '<ul class="list">' + list.map(sig => {
-        const k = sig.signal === 'BUY' ? 'pos' : sig.signal === 'SELL' ? 'neg' : '';
+        const k = SIGNAL_TONE[sig.signal] || '';
         const d = toDate(sig.timestamp);
         return `<li class="item${sig.signal === 'HOLD' ? ' item-muted' : ''}">
             <div class="item-row">

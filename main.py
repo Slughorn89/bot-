@@ -23,10 +23,11 @@ def parse_args():
     parser.add_argument("--timeframe", help="Candle timeframe (e.g. 1h)")
     parser.add_argument("--strategy", choices=["MA_CROSSOVER", "RSI", "MACD", "OPTIMIZED"],
                         help="Trading strategy")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Paper trading mode (no real orders)")
-    parser.add_argument("--live", action="store_true",
-                        help="Enable live trading (real money!)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true",
+                      help="Paper trading mode (no real orders)")
+    mode.add_argument("--live", action="store_true",
+                      help="Enable live trading (real money!)")
     return parser.parse_args()
 
 

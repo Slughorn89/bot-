@@ -210,11 +210,12 @@ t_autostart() {
         have systemctl && systemctl list-unit-files --state=enabled --no-pager 2>/dev/null
         for d in /etc/systemd/system "$UHOME/.config/systemd/user"; do
             [ -d "$d" ] || continue
-            for f in $(find "$d" -maxdepth 2 -name '*.service' -type f 2>/dev/null); do
+            # while-read, nie for: ścieżka domowa ze spacją rozbiłaby się na kawałki
+            while IFS= read -r f; do
                 ex=$(grep -m1 '^ExecStart=' "$f" | sed 's/^ExecStart=[-@+!:]*//')
                 echo "--- $f: $ex"
                 printf '%s\t%s\t%s\t%s\n' "systemd" "$f" "$(echo "$ex" | awk '{print $1}')" "$ex" >> "$tsv"
-            done
+            done < <(find "$d" -maxdepth 2 -name '*.service' -type f 2>/dev/null)
         done
         for d in "$UHOME/.config/autostart" /etc/xdg/autostart; do
             [ -d "$d" ] || continue
@@ -789,7 +790,9 @@ fi
 if [ -n "$cert" ]; then
     k=DO_WYJASNIENIA; why="Dodane ręcznie zaufane certyfikaty. Często to firma, VPN albo narzędzie programistyczne."
     [ -n "$px" ] && { k=PODEJRZANE; why="Dodany certyfikat RAZEM z ustawionym proxy: klasyczny układ do czytania ruchu HTTPS przez kogoś trzeciego."; }
-    add_finding "$k" certyfikaty "Dodane zaufane certyfikaty główne" "pęk kluczy / magazyn certyfikatów" "$cert" "$why" "Usuniemy te, których nie potrzebujesz (po zapisaniu kopii)." "Czy dodawałeś certyfikat (praca, VPN, Charles, mitmproxy)?"
+    gdzie_cert="magazyn certyfikatów systemu"
+    [ "$OS" = "Darwin" ] && gdzie_cert="pęk kluczy System"
+    add_finding "$k" certyfikaty "Dodane zaufane certyfikaty główne" "$gdzie_cert" "$cert" "$why" "Usuniemy te, których nie potrzebujesz (po zapisaniu kopii)." "Czy dodawałeś certyfikat (praca, VPN, Charles, mitmproxy)?"
 fi
 [ -n "$px" ] && add_finding DO_WYJASNIENIA proxy "Ruch idzie przez proxy" "ustawienia sieci" "$px" "Proxy przepuszcza ruch przez inny serwer. W firmie normalne, na prywatnym komputerze to sygnał." "Jeśli to nie Ty, wyłączymy (zapiszemy stare ustawienia)." "Czy ustawiałeś proxy?"
 add_clean certyfikaty "Certyfikaty: brak ręcznie dodanych zaufanych certyfikatów."
@@ -1000,7 +1003,7 @@ html_items() {
 }
 {
     echo '<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>Audyt inwigilacji</title><style>'
-    echo 'body{font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1d2433;line-height:1.5;background:#fafbfc}h2{margin-top:32px;border-bottom:2px solid #e3e7ee}.verdict,.card{background:#fff;border:1px solid #d9dee8;border-radius:8px;padding:12px 16px;margin:12px 0}.card{border-left:6px solid #999}.k-POTWIERDZONE{border-left-color:#c62828}.k-PODEJRZANE{border-left-color:#ef8f00}.k-DO_WYJASNIENIA{border-left-color:#1e6fd9}.q{background:#eef4ff;padding:6px 10px;border-radius:4px}code{background:#f1f3f6;padding:1px 4px;border-radius:3px;word-break:break-all}table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #d9dee8;padding:6px 8px;text-align:left;vertical-align:top}pre{background:#f7f8fa;padding:10px;overflow-x:auto}.top{background:#fff8e6;border:1px solid #f0d79a;border-radius:6px;padding:8px 14px}@media print{body{background:#fff}.card,.verdict{break-inside:avoid}}'
+    echo 'body{font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1d2433;line-height:1.5;background:#fafbfc}h1{font-size:1.75em;margin-bottom:4px}h2{font-size:1.35em;margin-top:32px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}.card h3{font-size:1.08em;margin:2px 0 8px}.verdict,.card{background:#fff;border:1px solid #d9dee8;border-radius:8px;padding:12px 16px;margin:12px 0}.k-POTWIERDZONE{background:#fff5f5;border-color:#e8a4a4}.k-PODEJRZANE{background:#fffaf0;border-color:#efc27a}.k-DO_WYJASNIENIA{background:#f5f9ff;border-color:#a9c6ee}.q{background:#eef4ff;padding:6px 10px;border-radius:4px}code{background:#f1f3f6;padding:1px 4px;border-radius:3px;word-break:break-all}table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #d9dee8;padding:6px 8px;text-align:left;vertical-align:top}pre{background:#f7f8fa;padding:10px;overflow-x:auto}.top{background:#fff8e6;border:1px solid #f0d79a;border-radius:6px;padding:8px 14px}@media print{body{background:#fff}.card,.verdict{break-inside:avoid}}'
     echo '</style></head><body>'
     echo "<h1>Audyt inwigilacji: $(he "$HOSTN"), $DZIEN</h1>"
     echo "<p>$(he "$OS"), konto: $(he "$REAL_USER"), sudo: $([ "$IS_ROOT" = 1 ] && echo tak || echo nie). Surowe dane w folderze raw.</p>"
