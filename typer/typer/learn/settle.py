@@ -44,6 +44,9 @@ def settled(engine: sa.Engine, role: str | None = "champion", since=None) -> pd.
         return df
     void = set(config.sports().get("football", {}).get("void_statuses", []))
     df = df[~df["status"].isin(void)]  # void: przelozony/przerwany/odwolany nie wchodzi do oceny
+    # typ zapisany po rozpoczeciu meczu jest niewazny (mogl widziec przebieg meczu): nie wchodzi do oceny
+    late = pd.to_datetime(df["predicted_utc"], utc=True) >= pd.to_datetime(df["kickoff_utc"], utc=True)
+    df = df[~late]
     if role:
         df = df[df["role"] == role]
     if since is not None:

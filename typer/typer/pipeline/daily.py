@@ -324,6 +324,8 @@ def predict(engine: sa.Engine, as_of=None, role: str | None = None, lead_minutes
         # tylko mecze dnia: predykcje sa niezmienialne, wiec typ na jutro zrobiony dzis zamrozilby stary kurs
         # (albo jego brak) i nie wykorzystal kursow z dnia meczu
         fx = fx[fx["date"] == today]
+        if not as_of:      # na zywo nigdy nie typujemy meczu, ktory juz sie zaczal (np. cykl uruchomiony pozno)
+            fx = fx[pd.to_datetime(fx["kickoff_utc"], utc=True) > pd.Timestamp.now(tz="UTC")]
     if fx.empty:
         log.info("brak meczow w terminarzu")
         return pd.DataFrame()

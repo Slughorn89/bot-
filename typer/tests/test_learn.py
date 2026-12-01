@@ -9,6 +9,7 @@ from typer.learn.champion import compare, paired_bootstrap
 from typer.store import db
 
 KO = datetime(2024, 8, 17, 14, tzinfo=timezone.utc)
+PRED = datetime(2024, 8, 17, 12, tzinfo=timezone.utc)   # typ przed startem (po starcie jest niewazny)
 
 
 def _event(eng, eid, status, gh=None, ga=None):
@@ -17,7 +18,7 @@ def _event(eng, eid, status, gh=None, ga=None):
     if gh is not None:
         db.upsert(eng, db.results, [dict(event_id=eid, fthg=gh, ftag=ga, source="t")], ["event_id"])
     db.append(eng, db.predictions, [dict(event_id=eid, market=m, selection=s, p_model=p, model_version="v1",
-                                         role="champion", kickoff_utc=KO)
+                                         role="champion", kickoff_utc=KO, predicted_utc=PRED)
                                     for m, s, p in (("1X2", "1", 0.5), ("1X2", "X", 0.3), ("1X2", "2", 0.2),
                                                     ("OU3", "over3", 0.4), ("OU3", "under3", 0.6))])
 

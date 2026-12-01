@@ -51,3 +51,18 @@ def test_live_results_settle_scheduled_event(tmp_engine, tmp_path, monkeypatch):
     r = db.read_df(tmp_engine, "SELECT fthg, ftag FROM results WHERE event_id = 'e1'")
     assert (int(r.fthg[0]), int(r.ftag[0])) == (1, 2)
     assert db.read_df(tmp_engine, "SELECT status FROM events WHERE event_id = 'e1'").status[0] == "finished"
+
+
+def test_prediction_after_kickoff_is_not_settled(tmp_engine):
+    from typer.learn import settle
+    ko = datetime(2026, 12, 1, 20, tzinfo=timezone.utc)
+    db.upsert(tmp_engine, db.events, [dict(event_id="e1", sport="football", league="E0", season="2026-27",
+                                           kickoff_utc=ko, home="Coventry", away="Ipswich", status="finished")],
+              ["event_id"], update=False)
+    db.upsert(tmp_engine, db.results, [dict(event_id="e1", fthg=1, ftag=0)], ["event_id"], update=False)
+    base = dict(event_id="e1", market="1X2", p_baseline=0.4, role="champion", kickoff_utc=ko)
+    db.append(tmp_engine, db.predictions, [
+        dict(base, selection="1", p_model=0.5, model_version="early", predicted_utc=datetime(2026, 12, 1, 9, tzinfo=timezone.utc)),
+        dict(base, selection="1", p_model=0.9, model_version="late", predicted_utc=datetime(2026, 12, 1, 22, tzinfo=timezone.utc))])
+    s = settle.settled(tmp_engine, role=None)
+    assert list(s["model_version"]) == ["early"]           # typ po starcie meczu nie wchodzi do oceny
