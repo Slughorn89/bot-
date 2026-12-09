@@ -1,0 +1,119 @@
+"""Rozliczanie prognoz z raportów: co przewidziałem, a co zrobił rynek.
+
+Uruchom:  python nauka/rozlicz.py nauka/prognozy.json
+Każda prognoza wskazuje plik OHLCV (JSON w formacie kolumnowym z TradingView: t,o,h,l,c).
+
+Zasady liczenia (konserwatywne, żeby nie oszukiwać samego siebie):
+- liczą się tylko świece, które OTWORZYŁY się po publikacji raportu;
+- plan warunkowy short: najpierw retest (high >= dolna granica strefy), potem zamknięcie
+  świecy pod poziomem wyzwalacza; zlecenie limit na cenie wejścia może się wypełnić
+  dopiero na świecy PO wyzwalaczu;
+- gdy w jednej świecy padł i stop, i TP, zakładamy, że pierwszy był stop;
+- warianty: "plan" (limit jak w raporcie) i "rynek" (wejście na otwarciu świecy po wyzwalaczu).
+Long liczony lustrzanie.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def _ts(s: str) -> int:
+    return int(datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
+
+
+def _iso(t: int) -> str:
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+
+def _manage(bars, start, side, entry, stop, tps):
+    """Prowadzi pozycję od świecy start. Zwraca (wynik w R, opis)."""
+    risk = abs(stop - entry)
+    if risk == 0:
+        return 0.0, "zerowe ryzyko"
+    half = 1.0 / len(tps)
+    filled_tp, r_total = [], 0.0
+    sign = -1 if side == "short" else 1
+    for i in range(start, len(bars["t"])):
+        h, l = bars["h"][i], bars["l"][i]
+        hit_stop = h >= stop if side == "short" else l <= stop
+        if hit_stop:  # konserwatywnie: stop przed TP w tej samej świecy
+            left = 1.0 - half * len(filled_tp)
+            r_total += left * -1.0
+            return r_total, f"stop {_iso(bars['t'][i])} po TP: {filled_tp or 'brak'}"
+        for k, tp in enumerate(tps):
+            if k in filled_tp:
+                continue
+            if (l <= tp) if side == "short" else (h >= tp):
+                filled_tp.append(k)
+                r_total += half * sign * (tp - entry) / risk
+        if len(filled_tp) == len(tps):
+            return r_total, f"wszystkie TP do {_iso(bars['t'][i])}"
+    # pozycja otwarta na końcu danych: wycena po ostatnim zamknięciu
+    left = 1.0 - half * len(filled_tp)
+    r_total += left * sign * (bars["c"][-1] - entry) / risk
+    return r_total, f"otwarta (wycena na {_iso(bars['t'][-1])}), TP: {filled_tp or 'brak'}"
+
+
+def score(p: dict, bars: dict) -> dict:
+    pub, end = _ts(p["opublikowano"]), _ts(p["wazne_do"])
+    idx = [i for i, t in enumerate(bars["t"]) if pub <= t <= end]
+    out = {"id": p["id"], "aktywo": p["aktywo"], "kierunek_planu": p["kierunek"]}
+    if not idx:
+        return {**out, "status": "brak danych"}
+    first, last = idx[0], idx[-1]
+    ref = p["cena_przy_publikacji"]
+    hi = max(bars["h"][i] for i in idx)
+    lo = min(bars["l"][i] for i in idx)
+    out.update({
+        "okno": f"{_iso(bars['t'][first])} .. {_iso(bars['t'][last])}",
+        "zmiana_do_konca_okna_pct": round((bars["c"][last] / ref - 1) * 100, 2),
+        "max_wzrost_pct": round((hi / ref - 1) * 100, 2),
+        "max_spadek_pct": round((lo / ref - 1) * 100, 2),
+    })
+    side = p["kierunek"]
+    zlo, zhi = p["strefa"]
+    retest = trig = None
+    for i in idx:
+        h, c = bars["h"][i], bars["c"][i]
+        if retest is None and ((h >= zlo) if side == "short" else (bars["l"][i] <= zhi)):
+            retest = i
+        if retest is not None and ((c < p["wyzwalacz"]) if side == "short" else (c > p["wyzwalacz"])):
+            trig = i
+            break
+    out["retest"] = _iso(bars["t"][retest]) if retest is not None else "nie"
+    out["wyzwalacz"] = _iso(bars["t"][trig]) if trig is not None else "nie"
+    out["warunki_niesprawdzalne"] = p.get("niesprawdzalne", [])
+    if trig is None:
+        out["status"] = "plan się nie uruchomił"
+        return out
+    # wariant plan: limit na cenie wejścia od świecy po wyzwalaczu
+    fill = next((i for i in range(trig + 1, last + 1)
+                 if ((bars["h"][i] >= p["wejscie"]) if side == "short" else (bars["l"][i] <= p["wejscie"]))), None)
+    if fill is None:
+        out["plan"] = "limit się nie wypełnił"
+    else:
+        r, opis = _manage(bars, fill, side, p["wejscie"], p["stop"], p["tp"])
+        out["plan"] = {"R": round(r, 2), "opis": opis}
+    if trig + 1 < len(bars["t"]):
+        e = bars["o"][trig + 1]
+        rr = [abs(tp - e) / abs(p["stop"] - e) for tp in p["tp"]]
+        r, opis = _manage(bars, trig + 1, side, e, p["stop"], p["tp"])
+        out["rynek"] = {"wejscie": e, "RR_przy_wejsciu": [round(x, 2) for x in rr],
+                        "spelnia_min_2R": sum(rr) / len(rr) >= 2.0, "R": round(r, 2), "opis": opis}
+    out["status"] = "plan się uruchomił"
+    return out
+
+
+def main(path: str) -> None:
+    base = Path(path).parent
+    prognozy = json.loads(Path(path).read_text(encoding="utf-8"))
+    for p in prognozy:
+        bars = json.loads((base / p["dane"]).read_text(encoding="utf-8"))
+        print(json.dumps(score(p, bars), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "nauka/prognozy.json")

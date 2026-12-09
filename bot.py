@@ -30,6 +30,7 @@ class TradingBot:
             api_key=cfg.API_KEY,
             api_secret=cfg.API_SECRET,
             dry_run=cfg.DRY_RUN,
+            paper_balance=cfg.PAPER_BALANCE,
         )
 
         self.strategy = get_strategy(cfg.STRATEGY, cfg.BEST_PARAMS_FILE)
@@ -40,6 +41,8 @@ class TradingBot:
             take_profit_pct=cfg.TAKE_PROFIT_PCT,
             max_open_trades=cfg.MAX_OPEN_TRADES,
         )
+        self.state_path = cfg.STATE_FILE
+        self.risk.load(self.state_path)  # po restarcie bot pamięta otwartą pozycję
 
         self.whales: Optional[WhaleWatcher] = None
         if cfg.WHALE_MODE != "off":
@@ -156,7 +159,9 @@ class TradingBot:
 
         order = self.exchange.place_market_order(self.pair, "buy", amount)
         if order:
-            fill = order.get("price", price)
+            # ccxt zwraca dla zleceń market price=None; faktyczna cena jest w "average"
+            fill = order.get("average") or order.get("price") or price
+            amount = order.get("filled") or amount
             if custom:
                 tp = fill + result.target_distance if result.target_distance else None
                 self.risk.open_position(self.pair, "long", fill, amount,
@@ -164,14 +169,29 @@ class TradingBot:
                                         take_profit=tp, custom_exits=True)
             else:
                 self.risk.open_position(self.pair, "long", fill, amount)
+            self._save_state()
+
+    def _save_state(self):
+        try:
+            self.risk.save(self.state_path)
+        except OSError as e:
+            log.error(f"Nie udalo sie zapisac stanu: {e}")
 
     def _close_trade(self, price: float, reason: str):
         pos = self.risk.positions.get(self.pair)
         if not pos:
             return
 
-        order = self.exchange.place_market_order(self.pair, "sell", pos.amount)
+        # Prowizja pobrana w walucie bazowej zmniejsza saldo: sprzedajemy tyle, ile realnie jest.
+        base = self.pair.split("/")[0]
+        held = self.exchange.get_free_balance(base)
+        amount = min(pos.amount, held) if held > 0 else pos.amount
+        order = self.exchange.place_market_order(self.pair, "sell", amount)
+        if not order:
+            log.error(f"Zamkniecie {self.pair} nieudane ({reason}); ponowie przy nastepnym ticku")
+            return
         if order:
+            price = order.get("average") or order.get("price") or price
             pnl_pct = pos.current_pnl(price) * 100
             pnl_usdt = (price - pos.entry_price) * pos.amount
             log.info(
@@ -188,6 +208,7 @@ class TradingBot:
                 reason=reason,
             )
             self.risk.close_position(self.pair)
+            self._save_state()
 
     # -------------------------------------------------------------------- run
     def run(self, interval_seconds: Optional[int] = None):
