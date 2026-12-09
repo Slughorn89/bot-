@@ -160,3 +160,11 @@ def test_cache_backfills_when_longer_history_requested():
     assert _plan_fetch_start(now - 365 * day, cached_first, cached_last, 3600_000) == now - 365 * day
     # cache pokrywa zakres -> dociągamy tylko nowe świece
     assert _plan_fetch_start(now - 50 * day, cached_first, cached_last, 3600_000) == cached_last + 3600_000
+
+
+def test_gates_reject_low_t_stat():
+    from optimize import passes
+    good = {"return": 0.1, "profit_factor": 1.5, "trades": 40, "max_dd": 0.1,
+            "fold_hit_rate": 0.7, "t_stat": 2.1}
+    assert passes(good)
+    assert not passes({**good, "t_stat": 0.9})

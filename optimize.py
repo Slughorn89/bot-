@@ -22,8 +22,10 @@ from backtest import TF_SECONDS, buy_and_hold, run_backtest
 from data import fetch_history, synthetic
 from signals import ATR_LEN, STRATEGIES, atr, compute_signals, expand_grid
 
+# min_t_stat dodane 2026-12-09 po audycie (audyt_bramek.py + kalibruj_bramki.py):
+# bez niego 22% czystego szumu przechodziło bramki, z t >= 1,5 jest to 5%.
 GATES = {"min_return": 0.0, "min_profit_factor": 1.2, "min_trades": 20,
-         "max_drawdown": 0.30, "min_fold_hit_rate": 0.5}
+         "max_drawdown": 0.30, "min_fold_hit_rate": 0.5, "min_t_stat": 1.5}
 
 
 class Evaluator:
@@ -102,7 +104,8 @@ def passes(oos, gates=None):
     return bool(oos and oos["return"] > g["min_return"]
                 and oos["profit_factor"] >= g["min_profit_factor"]
                 and oos["trades"] >= g["min_trades"] and oos["max_dd"] <= g["max_drawdown"]
-                and oos["fold_hit_rate"] >= g["min_fold_hit_rate"])
+                and oos["fold_hit_rate"] >= g["min_fold_hit_rate"]
+                and oos.get("t_stat", 0.0) >= g.get("min_t_stat", float("-inf")))
 
 
 def final_params(ev, n_bars, train, min_trades):

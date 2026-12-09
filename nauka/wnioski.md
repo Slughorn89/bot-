@@ -39,4 +39,16 @@ Dane: świece 4H BYBIT z TradingView (`dane/`), skrypt `rozlicz.py`. Ceny 9.12 o
 Rozliczone prognozy kierunkowe: 7 (wszystkie z pewnością < 0,6). Do sensownej oceny kalibracji (Brier score, wykres pewność vs trafność) potrzebuję co najmniej 30. Do tego czasu nie zmieniam wag warstw.
 
 ## Audyt bramek walk forward (2026-12-09)
-Patrz sekcja w README i `kalibruj_bramki.py`. Wyniki wklejam poniżej po zakończeniu przeliczeń.
+Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia przeszła bramki OOS:
+
+| Zestaw bramek | Szum (200 rynków) | Trend ar 0,06 | MR ar −0,06 | Trend ar 0,15 | MR ar −0,15 |
+|---|---|---|---|---|---|
+| stare (bez t) | 22% | 21% | 9% | 30% | 13% |
+| t ≥ 1,5 (WYBRANE) | 5% | 2% | 3% | 7% | 5% |
+| t ≥ 2,0 | 2% | 0% | 1% | 0% | 5% |
+
+- [FAKT] Stare bramki przepuszczały 22% czystego szumu.
+- [FAKT] Na rynkach z wbudowaną przewagą pasujące strategie przechodziły niewiele częściej niż na szumie.
+- [INTERPRETACJA] Bramki nie były jedynym problemem. Strategie w `signals.py` słabo wyłapują autokorelację, a wybór najlepszych parametrów z siatki generuje fałszywe sukcesy.
+- [HIPOTEZA] Prawdziwy rynek ma inne źródła przewagi niż AR(1) (zmienność skupiona w czasie, grube ogony). Audyt na syntetyce mówi więc o fałszywych alarmach, ale moc na realnym rynku pozostaje niezmierzona.
+- Decyzja: dodaję `min_t_stat = 1.5`. Następny krok to permutacyjny test na prawdziwych danych BTC/ETH (tasowanie zwrotów), gdy będzie dostęp do historii.
