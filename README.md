@@ -59,6 +59,10 @@ Zdarzenia widać w panelu dashboardu. Szukanie "pozycji za miliony" na zewnętrz
 * Stop w trybie LIVE jest sprawdzany co kilkadziesiąt sekund po stronie bota (nie jako zlecenie na giełdzie) – przy gwałtownym ruchu fill może być gorszy niż w backteście.
 * `python main.py` – konsola, `python dashboard.py` – wykres (lightweight-charts) + panel wielorybów.
 
+## Konektor Bybit (MCP): `bybit_mcp/`
+
+Publiczne dane Bybit dla Claude (funding, OI, świece, księga), tylko odczyt. Instalacja: [`bybit_mcp/README.md`](bybit_mcp/README.md).
+
 ## Nauka na prognozach: `nauka/`
 
 Rozliczanie prognoz z raportów (`nauka/rozlicz.py`), dziennik wniosków (`nauka/wnioski.md`) i codzienna procedura (`nauka/procedura.md`).
