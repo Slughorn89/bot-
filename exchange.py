@@ -9,8 +9,10 @@ log = get_logger("Exchange")
 
 
 class ExchangeClient:
-    def __init__(self, exchange_id: str, api_key: str, api_secret: str, dry_run: bool = True):
+    def __init__(self, exchange_id: str, api_key: str, api_secret: str, dry_run: bool = True,
+                 paper_balance: float = 1000.0, paper_fee: float = 0.001):
         self.dry_run = dry_run
+        self._init_paper(paper_balance, paper_fee)
         exchange_class = getattr(ccxt, exchange_id, None)
         if exchange_class is None:
             raise ValueError(f"Exchange '{exchange_id}' not supported by ccxt")
@@ -38,22 +40,58 @@ class ExchangeClient:
     def fetch_ticker(self, pair: str) -> dict:
         return self.client.fetch_ticker(pair)
 
+    # ------------------------------------------------------------ paper trading
+    def _init_paper(self, balance: float, fee: float = 0.001) -> None:
+        """Papierowe saldo, które zmienia się po transakcjach. Wcześniej DRY_RUN zawsze
+        zwracał 1000 USDT, więc wynik papierowy nie dał się porównać z backtestem."""
+        self.paper = {"USDT": float(balance)}
+        self.paper_fee = fee
+
     def fetch_balance(self) -> dict:
         if self.dry_run:
-            return {"USDT": {"free": 1000.0, "used": 0.0, "total": 1000.0}}
+            return {c: {"free": v, "used": 0.0, "total": v} for c, v in self.paper.items()}
         return self.client.fetch_balance()
 
     def get_free_balance(self, currency: str = "USDT") -> float:
         balance = self.fetch_balance()
-        return balance.get(currency, {}).get("free", 0.0)
+        return float(balance.get(currency, {}).get("free", 0.0) or 0.0)
+
+    def amount_to_precision(self, pair: str, amount: float) -> float:
+        """Obetnij ilość do kroku giełdy (bez tego zlecenie bywa odrzucane)."""
+        if self.dry_run or self.client is None:
+            return amount
+        try:
+            if not getattr(self.client, "markets", None):
+                self.client.load_markets()
+            return float(self.client.amount_to_precision(pair, amount))
+        except ccxt.BaseError as e:
+            log.warning(f"amount_to_precision failed ({e}); using raw amount")
+            return amount
+
+    def _paper_order(self, pair: str, side: str, amount: float) -> dict:
+        base, quote = pair.split("/")
+        price = float(self.fetch_ticker(pair)["last"])
+        fee = self.paper_fee
+        if side == "buy":
+            cash = self.paper.get(quote, 0.0)
+            amount = min(amount, cash / (price * (1 + fee)))
+            self.paper[quote] = cash - amount * price * (1 + fee)
+            self.paper[base] = self.paper.get(base, 0.0) + amount
+        else:
+            amount = min(amount, self.paper.get(base, 0.0))
+            self.paper[base] = self.paper.get(base, 0.0) - amount
+            self.paper[quote] = self.paper.get(quote, 0.0) + amount * price * (1 - fee)
+        log.info(f"[DRY RUN] {side.upper()} {amount:.6f} {pair} @ {price:.4f} | saldo {self.paper}")
+        return {"id": "dry-run", "price": price, "average": price, "amount": amount,
+                "filled": amount, "side": side, "status": "closed"}
 
     def place_market_order(self, pair: str, side: str, amount: float) -> Optional[dict]:
         if self.dry_run:
-            ticker = self.fetch_ticker(pair)
-            price = ticker["last"]
-            log.info(f"[DRY RUN] {side.upper()} {amount:.6f} {pair} @ {price:.4f}")
-            return {"id": "dry-run", "price": price, "amount": amount, "side": side, "status": "closed"}
-
+            return self._paper_order(pair, side, amount)
+        amount = self.amount_to_precision(pair, amount)
+        if amount <= 0:
+            log.error("Order amount rounds to 0 - skipped")
+            return None
         try:
             order = self.client.create_market_order(pair, side, amount)
             log.info(f"Order placed: {side.upper()} {amount:.6f} {pair} | ID: {order['id']}")

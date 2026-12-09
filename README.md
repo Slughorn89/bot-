@@ -27,7 +27,9 @@ python dashboard.py                                               # http://local
 * Model kosztów: prowizja 0,1%/stronę, poślizg 0,02%, wejście na otwarciu następnej świecy, przy wspólnym
   dotknięciu stopu i targetu wygrywa stop, luka przez stop = fill po cenie otwarcia.
 * Sizing: strata przy stopie = 2% kapitału (`--risk`), pozycja ≤ `--max-alloc` kapitału.
-* **Bramki jakości** (OOS): zwrot > 0, profit factor ≥ 1,2, ≥ 20 transakcji, max drawdown ≤ 30%, ≥ 50% foldów na plusie.
+* **Bramki jakości** (OOS): zwrot > 0, profit factor ≥ 1,2, ≥ 20 transakcji, max drawdown ≤ 30%, ≥ 50% foldów na plusie, t-statystyka średniej transakcji ≥ 1,5.
+  Próg t dodany po audycie (`audyt_bramek.py`, `kalibruj_bramki.py`): bez niego **22% rynków z czystego szumu** przechodziło bramki,
+  z nim 5%. Ten sam audyt pokazał, że strategie słabo wykorzystują nawet syntetyczną przewagę, więc PASS to warunek konieczny, a nie dowód.
   Jeśli żadna strategia nie przejdzie, `best_params.json` mówi „brak” i `STRATEGY=OPTIMIZED` **nie handluje**.
 
 Wyniki zależą od okresu i pary – uruchom dla swoich par/interwałów (`--symbol ETH/USDT --timeframe 4h`).
@@ -56,6 +58,14 @@ Zdarzenia widać w panelu dashboardu. Szukanie "pozycji za miliony" na zewnętrz
 * Strategia reaguje **raz na zamkniętą świecę** (tak jak w backteście, brak repaintingu); stopy/targety sprawdzane co `POLL_SECONDS`.
 * Stop w trybie LIVE jest sprawdzany co kilkadziesiąt sekund po stronie bota (nie jako zlecenie na giełdzie) – przy gwałtownym ruchu fill może być gorszy niż w backteście.
 * `python main.py` – konsola, `python dashboard.py` – wykres (lightweight-charts) + panel wielorybów.
+
+## Konektor Bybit (MCP): `bybit_mcp/`
+
+Publiczne dane Bybit dla Claude (funding, OI, świece, księga), tylko odczyt. Instalacja: [`bybit_mcp/README.md`](bybit_mcp/README.md).
+
+## Nauka na prognozach: `nauka/`
+
+Rozliczanie prognoz z raportów (`nauka/rozlicz.py`), dziennik wniosków (`nauka/wnioski.md`) i codzienna procedura (`nauka/procedura.md`).
 
 ## Testy
 

@@ -1,0 +1,54 @@
+# Dziennik nauki: co przewidziałem, co się stało, co zmieniam
+
+Zasada: wniosek z jednej prognozy to HIPOTEZA, nie reguła. Regułę zmieniam dopiero, gdy
+ten sam błąd powtórzy się w co najmniej 5 rozliczonych prognozach albo gdy potwierdzi go backtest.
+
+## Rozliczenie 2026-12-09 (raport z 2026-12-03, okno 3.12 16:00 do 8.12 20:00 UTC)
+
+Dane: świece 4H BYBIT z TradingView (`dane/`), skrypt `rozlicz.py`. Ceny 9.12 ok. 15:45 UTC z TradingView (get-symbol-data-batch).
+
+| Aktywo | Decyzja 3.12 | Cena 3.12 | Cena 9.12 | Zmiana | Co się stało z planem |
+|---|---|---|---|---|---|
+| BTC | brak trade'u (0,50), plan short po reteście 56,8 do 58,3 tys. | 51 809 | 50 659 | −2,2% | retest nie nastąpił (max +6,3%), potem spadek do 40 850 (−21%) |
+| ETH | brak trade'u (0,52), plan short po reteście 1640 do 1700 | 1 516 | 1 534 | +1,2% | retest i wyzwalacz w tej samej świecy 20:00; limit 1670 nie wypełniony (max 1665,17) |
+| SOL | brak trade'u (0,40) | 63,36 | 62,75 | −1,0% | bez planu |
+| ZEC | brak trade'u (0,35), long dopiero nad EMA200 ok. 860 | 699,7 | 778,5* | +11,3% | warunek nie spełniony (778 < EMA200 859) |
+| LINK | brak trade'u (0,35) | 8,332 | 7,637 | −8,3% | bez planu |
+| UNI | brak trade'u (0,38) | 4,331 | 3,984 | −8,0% | bez planu |
+| BAT | brak trade'u (0,25) | 0,07078 | 0,05893 | −16,7% | bez planu |
+
+*ZEC 9.12 to cena zagregowana CRYPTO:ZECUSD (TradingView nie znalazł pary na Bybit), więc porównanie jest przybliżone.
+
+### Fakty
+- [FAKT] Żaden plan nie dał transakcji, więc wynik w R to 0. Nic nie straciłem i nic nie zarobiłem.
+- [FAKT] Kierunek „niedźwiedzi reżim” był trafny dla 5 z 7 aktywów w oknie (spadek ceny po 6 dniach), ale wszystkie pewności były poniżej 0,6.
+- [FAKT] Najmocniejszy kontrargument z raportu („odbicie o 10 do 20% z wyprzedania”) się nie zmaterializował przed dalszym spadkiem: BTC odbił max 6,3%, ETH 9,8% i to w pierwszych 8 godzinach.
+- [FAKT] ETH: gdyby wejść rynkowo po wyzwalaczu (1614,43), oba TP padły do 5.12 12:00 (+1,28 R). Ale R:R przy takim wejściu wynosił 0,77 i 1,79 (średnio 1,28), czyli poniżej minimum 2:1. Reguły i tak by go odrzuciły, i to było poprawne zachowanie reguł, nawet jeśli tym razem kosztowało zysk.
+
+### Hipotezy do sprawdzenia (nie zmieniam jeszcze reguł)
+1. [HIPOTEZA] Strefa retestu BTC była za daleko (+9,6% od ceny przy RSI D1 17). Test: w historii BTC od 2018, po dniach z RSI D1 < 20 w trendzie spadkowym, jak często cena wraca o ≥ 9% przed zrobieniem nowego dołka? Jeśli rzadziej niż w 40% przypadków, strefy retestu liczę z ATR (np. 1,5 ATR D1), a nie z poziomów strukturalnych.
+2. [HIPOTEZA] Limit na górnym końcu strefy (ETH 1670 przy strefie 1640 do 1700) jest zbyt chciwy. Alternatywa: limit w połowie dolnej części strefy. Test: rozliczyć w ten sposób co najmniej 10 kolejnych planów warunkowych.
+3. [HIPOTEZA] W silnym trendzie spadkowym przeceniam argument „wyprzedanie = odbicie”. Do sprawdzenia przez kalibrację (poniżej), nie na jednym przykładzie.
+
+### Błędy procesu, które naprawiam od razu
+- Plan ETH nie mówił, co zrobić, gdy retest i wyzwalacz padną w tej samej świecy, a limit się nie wypełni. Od teraz każdy plan warunkowy ma pole „jeśli wyzwalacz bez wypełnienia: pomiń / wejdź rynkowo i przelicz R:R”.
+- Warunek fundingu BTC był niesprawdzalny w moim środowisku (brak danych). Od teraz nie wpisuję do planu warunku, którego nie umiem później zweryfikować, albo oznaczam go jako „niesprawdzalny” od razu.
+- Rozliczałem tylko BTC i ETH na świecach. Od teraz `prognozy.json` zawiera każdą decyzję, także „brak trade'u”, z ceną przy publikacji.
+
+### Kalibracja (na razie za mało danych)
+Rozliczone prognozy kierunkowe: 7 (wszystkie z pewnością < 0,6). Do sensownej oceny kalibracji (Brier score, wykres pewność vs trafność) potrzebuję co najmniej 30. Do tego czasu nie zmieniam wag warstw.
+
+## Audyt bramek walk forward (2026-12-09)
+Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia przeszła bramki OOS:
+
+| Zestaw bramek | Szum (200 rynków) | Trend ar 0,06 | MR ar −0,06 | Trend ar 0,15 | MR ar −0,15 |
+|---|---|---|---|---|---|
+| stare (bez t) | 22% | 21% | 9% | 30% | 13% |
+| t ≥ 1,5 (WYBRANE) | 5% | 2% | 3% | 7% | 5% |
+| t ≥ 2,0 | 2% | 0% | 1% | 0% | 5% |
+
+- [FAKT] Stare bramki przepuszczały 22% czystego szumu.
+- [FAKT] Na rynkach z wbudowaną przewagą pasujące strategie przechodziły niewiele częściej niż na szumie.
+- [INTERPRETACJA] Bramki nie były jedynym problemem. Strategie w `signals.py` słabo wyłapują autokorelację, a wybór najlepszych parametrów z siatki generuje fałszywe sukcesy.
+- [HIPOTEZA] Prawdziwy rynek ma inne źródła przewagi niż AR(1) (zmienność skupiona w czasie, grube ogony). Audyt na syntetyce mówi więc o fałszywych alarmach, ale moc na realnym rynku pozostaje niezmierzona.
+- Decyzja: dodaję `min_t_stat = 1.5`. Następny krok to permutacyjny test na prawdziwych danych BTC/ETH (tasowanie zwrotów), gdy będzie dostęp do historii.

@@ -36,3 +36,6 @@ scrapecreators-data/
 **/.impeccable/live/deferred-svelte-component-accepts.json
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+
+bot_state.json
+bot_state.json.tmp

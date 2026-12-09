@@ -1,4 +1,6 @@
-from dataclasses import dataclass
+import json
+import os
+from dataclasses import asdict, dataclass
 from typing import Dict, Optional
 
 from logger import get_logger
@@ -89,6 +91,22 @@ class RiskManager:
             f"TP: {'none' if take_profit is None else format(take_profit, '.4f')}"
         )
         return position
+
+    def save(self, path: str) -> None:
+        """Zapisz otwarte pozycje atomowo, żeby restart bota nie zostawił osieroconej pozycji."""
+        tmp = path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({k: asdict(v) for k, v in self.positions.items()}, f, indent=2)
+        os.replace(tmp, path)
+
+    def load(self, path: str) -> None:
+        if not os.path.exists(path):
+            return
+        with open(path) as f:
+            data = json.load(f)
+        self.positions = {k: Position(**v) for k, v in data.items()}
+        for k, p in self.positions.items():
+            log.warning(f"Wczytano otwarta pozycje z {path}: {k} {p.side} {p.amount} @ {p.entry_price}")
 
     def close_position(self, pair: str) -> Optional[Position]:
         pos = self.positions.pop(pair, None)

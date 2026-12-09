@@ -22,8 +22,10 @@ from backtest import TF_SECONDS, buy_and_hold, run_backtest
 from data import fetch_history, synthetic
 from signals import ATR_LEN, STRATEGIES, atr, compute_signals, expand_grid
 
+# min_t_stat dodane 2026-12-09 po audycie (audyt_bramek.py + kalibruj_bramki.py):
+# bez niego 22% czystego szumu przechodziło bramki, z t >= 1,5 jest to 5%.
 GATES = {"min_return": 0.0, "min_profit_factor": 1.2, "min_trades": 20,
-         "max_drawdown": 0.30, "min_fold_hit_rate": 0.5}
+         "max_drawdown": 0.30, "min_fold_hit_rate": 0.5, "min_t_stat": 1.5}
 
 
 class Evaluator:
@@ -85,21 +87,32 @@ def walk_forward(ev: Evaluator, train, test, min_trades):
     pnls = np.array([t["pnl"] for t in trades_all])
     g, ls = pnls[pnls > 0].sum(), -pnls[pnls < 0].sum()
     traded = [f for f in folds if f["oos"]]
+    # t-statystyka średniego wyniku transakcji: czy zysk odróżnia się od zera bardziej niż szum
+    t_stat = float(pnls.mean() / pnls.std(ddof=1) * math.sqrt(len(pnls))) \
+        if len(pnls) > 2 and pnls.std(ddof=1) > 0 else 0.0
     return {
         "return": float(eq[-1] - 1), "max_dd": float(np.max((peak - eq) / peak)),
         "profit_factor": float(g / ls) if ls > 0 else (float("inf") if g > 0 else 0.0),
-        "trades": len(trades_all),
+        "trades": len(trades_all), "t_stat": t_stat,
         "fold_hit_rate": sum(f["oos"]["return"] > 0 for f in traded) / max(len(folds), 1),
         "folds": folds, "oos_start": folds[0]["start"],
     }
 
 
-def passes(oos):
-    g = GATES
+def passes(oos, gates=None):
+    g = gates or GATES
     return bool(oos and oos["return"] > g["min_return"]
                 and oos["profit_factor"] >= g["min_profit_factor"]
                 and oos["trades"] >= g["min_trades"] and oos["max_dd"] <= g["max_drawdown"]
-                and oos["fold_hit_rate"] >= g["min_fold_hit_rate"])
+                and oos["fold_hit_rate"] >= g["min_fold_hit_rate"]
+                and oos.get("t_stat", 0.0) >= g.get("min_t_stat", float("-inf")))
+
+
+def final_params(ev, n_bars, train, min_trades):
+    """Parametry do handlu na żywo: najlepsze na ostatnim oknie treningowym.
+    Zwraca None, gdy żaden zestaw nie spełnia warunków (wcześniej: TypeError)."""
+    k, _ = ev.best_on(max(n_bars - train, 0), n_bars, min_trades)
+    return None if k is None else ev.combos[k]
 
 
 def main():
@@ -161,11 +174,15 @@ def main():
         print("ZADNA strategia nie przeszla bramek jakosci. Bot pozostanie poza rynkiem.")
     else:
         name, oos = max(winners, key=lambda w: w[1]["return"] / max(w[1]["max_dd"], 0.05))
-        ev = reports[name][0]
-        k, _ = ev.best_on(len(df) - train, len(df), a.min_trades)
-        summary.update(strategy=name, params=ev.combos[k],
-                       oos={k_: v for k_, v in oos.items() if k_ != "folds"})
-        print(f"Wybrano: {name} {ev.combos[k]}")
+        params = final_params(reports[name][0], len(df), train, a.min_trades)
+        if params is None:
+            summary.update(strategy=None, note=f"{name} przeszedl bramki OOS, ale na ostatnim oknie "
+                                               "zaden zestaw nie spelnil warunkow - bot nie handluje.")
+            print("Ostatnie okno treningowe bez waznych parametrow. Bot pozostanie poza rynkiem.")
+        else:
+            summary.update(strategy=name, params=params,
+                           oos={k_: v for k_, v in oos.items() if k_ != "folds"})
+            print(f"Wybrano: {name} {params}")
     json.dump(summary, open(a.out, "w"), indent=2, default=str)
     print("Zapisano", a.out)
 

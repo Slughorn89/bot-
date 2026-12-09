@@ -9,6 +9,22 @@ import pandas as pd
 from backtest import TF_SECONDS
 
 
+def _plan_fetch_start(start_ms: int, cached_first_ms: int, cached_last_ms: int, step_ms: int) -> int:
+    """Od kiedy pobierać. Jeśli cache nie sięga początku zakresu, pobierz cały zakres
+    (wcześniej cache blokował dociągnięcie starszej historii przy większym --days)."""
+    if cached_first_ms > start_ms + step_ms:
+        return start_ms
+    return max(start_ms, cached_last_ms + step_ms)
+
+
+def _drop_forming(df: pd.DataFrame, step_ms: int, now_ms: int) -> pd.DataFrame:
+    """Usuń ostatnią świecę tylko wtedy, gdy jeszcze się formuje (wcześniej każde wywołanie
+    obcinało jedną już zamkniętą świecę z cache)."""
+    if len(df) and int(df.index[-1].timestamp() * 1000) + step_ms > now_ms:
+        return df.iloc[:-1]
+    return df
+
+
 def fetch_history(exchange_id: str, symbol: str, timeframe: str, days: int,
                   cache_dir: str = "data") -> pd.DataFrame:
     os.makedirs(cache_dir, exist_ok=True)
@@ -16,12 +32,15 @@ def fetch_history(exchange_id: str, symbol: str, timeframe: str, days: int,
     ex = getattr(ccxt, exchange_id)({"enableRateLimit": True})
     step = TF_SECONDS[timeframe] * 1000
     now = int(time.time() * 1000)
-    since = now - days * 86_400_000
+    start = now - days * 86_400_000
+    since = start
     frames = []
     if os.path.exists(path):
         cached = pd.read_csv(path, index_col=0, parse_dates=True)
-        frames.append(cached)
-        since = max(since, int(cached.index[-1].timestamp() * 1000) + step)
+        if len(cached):
+            frames.append(cached)
+            since = _plan_fetch_start(start, int(cached.index[0].timestamp() * 1000),
+                                      int(cached.index[-1].timestamp() * 1000), step)
     rows = []
     while since < now:
         batch = ex.fetch_ohlcv(symbol, timeframe, since=since, limit=1000)
@@ -37,16 +56,31 @@ def fetch_history(exchange_id: str, symbol: str, timeframe: str, days: int,
         frames.append(new.set_index("timestamp"))
     df = pd.concat(frames) if frames else pd.DataFrame()
     df = df[~df.index.duplicated(keep="last")].sort_index()
-    df = df.iloc[:-1]  # drop the still-forming candle
+    df = _drop_forming(df, step, now)
     df.to_csv(path)
-    return df[df.index >= pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(days=days)]
+    return df[df.index >= pd.Timestamp(start, unit="ms")]
 
 
-def synthetic(days: int, timeframe: str, seed: int = 0) -> pd.DataFrame:
-    """Random-walk OHLCV for smoke tests ONLY - proves nothing about profitability."""
+def synthetic(days: int, timeframe: str, seed: int = 0, drift: float = 0.00002,
+              ar: float = 0.0, vol: float = 0.004) -> pd.DataFrame:
+    """Random-walk OHLCV for smoke tests ONLY - proves nothing about profitability.
+
+    drift: średni zwrot na świecę; ar: autokorelacja zwrotów (ar>0 = rynek trendowy z
+    prawdziwą przewagą dla strategii trendowych, ar<0 = powrót do średniej). Używane przez
+    audyt_bramek.py do pomiaru fałszywych alarmów (ar=0, drift=0) i mocy testu (ar!=0).
+    """
     rng = np.random.default_rng(seed)
     n = int(days * 86_400 / TF_SECONDS[timeframe])
-    ret = rng.normal(0.00002, 0.004, n)
+    eps = rng.normal(0.0, vol, n)
+    if ar:
+        ret = np.empty(n)
+        prev = 0.0
+        for i in range(n):
+            prev = ar * prev + eps[i]
+            ret[i] = prev
+        ret += drift
+    else:
+        ret = eps + drift
     close = 30_000 * np.exp(np.cumsum(ret))
     open_ = np.concatenate([[close[0]], close[:-1]])
     spread = np.abs(rng.normal(0, 0.003, n))

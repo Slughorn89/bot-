@@ -24,6 +24,8 @@ class Config:
         self.RISK_PER_TRADE = float(os.getenv("RISK_PER_TRADE", "0.02"))
         self.MAX_ALLOC = float(os.getenv("MAX_ALLOC", "0.5"))
         self.POLL_SECONDS = int(os.getenv("POLL_SECONDS", "30"))
+        self.STATE_FILE = os.getenv("STATE_FILE", "bot_state.json")
+        self.PAPER_BALANCE = float(os.getenv("PAPER_BALANCE", "1000"))
 
         # Whale monitoring: off | alert (log only) | filter (block BUY when whales sell)
         self.WHALE_MODE = os.getenv("WHALE_MODE", "filter").lower()

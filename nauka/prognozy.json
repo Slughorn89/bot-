@@ -1,0 +1,13 @@
+[
+  {"id": "2026-12-03-BTC-short-warunkowy", "aktywo": "BTC", "kierunek": "short",
+   "opublikowano": "2026-12-03T12:30:00Z", "wazne_do": "2026-12-08T23:59:00Z",
+   "cena_przy_publikacji": 51809, "pewnosc": 0.50, "decyzja": "brak trade'u",
+   "strefa": [56800, 58300], "wyzwalacz": 56000, "wejscie": 57500, "stop": 61600, "tp": [51000, 45000],
+   "niesprawdzalne": ["funding > +0,01%/8h (brak danych o fundingu w tym środowisku)"],
+   "dane": "dane/BTCUSDT_4h_2026-12-03_09.json"},
+  {"id": "2026-12-03-ETH-short-warunkowy", "aktywo": "ETH", "kierunek": "short",
+   "opublikowano": "2026-12-03T12:30:00Z", "wazne_do": "2026-12-08T23:59:00Z",
+   "cena_przy_publikacji": 1516, "pewnosc": 0.52, "decyzja": "brak trade'u",
+   "strefa": [1640, 1700], "wyzwalacz": 1640, "wejscie": 1670, "stop": 1790, "tp": [1480, 1300],
+   "dane": "dane/ETHUSDT_4h_2026-12-03_09.json"}
+]
