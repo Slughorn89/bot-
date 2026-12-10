@@ -61,6 +61,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-03 ok. 12:30 | 51 809 | 1 516 | 63,36 | 699,7 | 8,332 | 4,331 | 0,07078 |
 | 2026-12-09 ok. 15:45 | 50 659 | 1 533,9 | 62,75 | 778,49 | 7,637 | 3,984 | 0,05893 |
 | 2026-12-10 ok. 01:40 | 49 279 | 1 483,94 | 60,83 | 779,43 | 7,399 | 3,857 | 0,05689 |
+| 2026-12-10 ok. 06:49 | 48 816,2 | 1 487,73 | 60,87 | 793,02 | 7,467 | 3,92 | 0,05732 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -68,3 +69,8 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 - [INTERPRETACJA] Reżim spadkowy trwa. Bez nowego raportu nie ma prognoz do rozliczania, więc pętla nauki stoi. Kolejny krok to nowy raport z planami, które da się sprawdzić na świecach i danych z konektora Bybit.
 - Błąd procesu złapany przed commitem: pierwsza wersja tej sekcji podawała zmiany „z głowy” (1,2 do 3,1%, wszystkie w dół), a policzone wyszło inaczej. Od teraz każdą liczbę procentową liczę skryptem.
 - Test pipeline'u: TradingView dostępny w sesji porannego zadania, rozliczenie i testy uruchomione ręcznie 10.12 01:40 UTC.
+
+## Rozliczenie poranne 2026-12-10 (zadanie zaplanowane, 06:49 UTC)
+- [FAKT] Nowych ani aktywnych prognoz brak, wynik 0 R. Rozliczone prognozy kierunkowe: 7, do 30 brakuje 23.
+- [FAKT] Zmiana od 01:40 UTC (policzona skryptem): BTC −0,94%, ETH +0,26%, SOL +0,07%, ZEC +1,74%, LINK +0,92%, UNI +1,63%, BAT +0,76%.
+- [HIPOTEZA] Brak nowych; z 5 godzin danych nic nie wynika.
