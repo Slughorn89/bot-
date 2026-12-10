@@ -52,3 +52,19 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 - [INTERPRETACJA] Bramki nie były jedynym problemem. Strategie w `signals.py` słabo wyłapują autokorelację, a wybór najlepszych parametrów z siatki generuje fałszywe sukcesy.
 - [HIPOTEZA] Prawdziwy rynek ma inne źródła przewagi niż AR(1) (zmienność skupiona w czasie, grube ogony). Audyt na syntetyce mówi więc o fałszywych alarmach, ale moc na realnym rynku pozostaje niezmierzona.
 - Decyzja: dodaję `min_t_stat = 1.5`. Następny krok to permutacyjny test na prawdziwych danych BTC/ETH (tasowanie zwrotów), gdy będzie dostęp do historii.
+
+## Tabela dzienna cen (do kalibracji)
+Źródło: TradingView get-symbol-data-batch, symbole BYBIT:*USDT (ZEC: zagregowany CRYPTO:ZECUSD, bo pary nie ma na Bybit w TradingView).
+
+| Data i czas UTC | BTC | ETH | SOL | ZEC* | LINK | UNI | BAT |
+|---|---|---|---|---|---|---|---|
+| 2026-12-03 ok. 12:30 | 51 809 | 1 516 | 63,36 | 699,7 | 8,332 | 4,331 | 0,07078 |
+| 2026-12-09 ok. 15:45 | 50 659 | 1 533,9 | 62,75 | 778,49 | 7,637 | 3,984 | 0,05893 |
+| 2026-12-10 ok. 01:40 | 49 279 | 1 483,94 | 60,83 | 779,43 | 7,399 | 3,857 | 0,05689 |
+
+## Rozliczenie 2026-12-10
+- [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
+- [FAKT] Od 9.12 15:45 do 10.12 01:40 UTC (po FOMC 9.12 19:00 UTC): BTC −2,72%, ETH −3,26%, SOL −3,06%, LINK −3,12%, UNI −3,19%, BAT −3,46%, ZEC +0,12% (cena zagregowana). RSI D1 BAT 25, BTC 33, reszta 31 do 44.
+- [INTERPRETACJA] Reżim spadkowy trwa. Bez nowego raportu nie ma prognoz do rozliczania, więc pętla nauki stoi. Kolejny krok to nowy raport z planami, które da się sprawdzić na świecach i danych z konektora Bybit.
+- Błąd procesu złapany przed commitem: pierwsza wersja tej sekcji podawała zmiany „z głowy” (1,2 do 3,1%, wszystkie w dół), a policzone wyszło inaczej. Od teraz każdą liczbę procentową liczę skryptem.
+- Test pipeline'u: TradingView dostępny w sesji porannego zadania, rozliczenie i testy uruchomione ręcznie 10.12 01:40 UTC.
