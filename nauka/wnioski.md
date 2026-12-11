@@ -62,6 +62,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-09 ok. 15:45 | 50 659 | 1 533,9 | 62,75 | 778,49 | 7,637 | 3,984 | 0,05893 |
 | 2026-12-10 ok. 01:40 | 49 279 | 1 483,94 | 60,83 | 779,43 | 7,399 | 3,857 | 0,05689 |
 | 2026-12-10 ok. 06:49 | 48 816,2 | 1 487,73 | 60,87 | 793,02 | 7,467 | 3,92 | 0,05732 |
+| 2026-12-11 ok. 06:51 | 46 929,4 | 1 452,61 | 57,81 | 733,56 | 7,049 | 3,695 | 0,05451 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -74,3 +75,8 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 - [FAKT] Nowych ani aktywnych prognoz brak, wynik 0 R. Rozliczone prognozy kierunkowe: 7, do 30 brakuje 23.
 - [FAKT] Zmiana od 01:40 UTC (policzona skryptem): BTC −0,94%, ETH +0,26%, SOL +0,07%, ZEC +1,74%, LINK +0,92%, UNI +1,63%, BAT +0,76%.
 - [HIPOTEZA] Brak nowych; z 5 godzin danych nic nie wynika.
+
+## Rozliczenie poranne 2026-12-11 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Nowych ani aktywnych prognoz brak, wynik 0 R. Rozliczone prognozy kierunkowe: 7, do 30 brakuje 23.
+- [FAKT] Zmiana w 24h od 10.12 06:49 UTC (policzona skryptem): BTC −3,87%, ETH −2,36%, SOL −5,03%, ZEC −7,50%, LINK −5,60%, UNI −5,74%, BAT −4,90%. RSI D1: BAT 23,9, LINK 28,5, BTC 30,1, UNI 30,2, SOL 31,4, ETH 33,9, ZEC 41,3 (TradingView).
+- [HIPOTEZA] Brak nowych. Spadki trwają, ale bez zapisanej prognozy nie ma czego weryfikować.
