@@ -489,6 +489,10 @@ def refresh_real_xg(days: int = 7) -> list[dict]:
     Brak klucza albo budzetu = alert i dalej bez xG (silnik wraca do przyblizenia ze strzalow)."""
     if not any(v.get("real_xg") for v in variants()):
         return []
+    if not config.env("THESTATSAPI_KEY"):
+        # bez klucza xG i tak jest: football-data (HxG/AxG) w features/real_xg.load_fduk; bez alarmu co dzien
+        log.info("brak THESTATSAPI_KEY: xG tylko z football-data.co.uk")
+        return []
     out = []
     for lg in (config.sources().get("thestatsapi", {}).get("ligi") or {}):
         try:

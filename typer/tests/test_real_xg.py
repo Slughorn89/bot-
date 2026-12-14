@@ -88,3 +88,18 @@ def test_refresh_retries_match_without_xg(tmp_path, monkeypatch):
     assert real_xg.refresh("E0", 7, now=now)["z_xg"] == 1      # zrodlo uzupelnilo xG: drugie podejscie
     xg = real_xg.load_cached("E0")
     assert len(xg) == 1 and float(xg["xg_h"].iloc[0]) == 2.0
+
+
+def test_fduk_xg_fallback_when_no_thestatsapi(tmp_path, monkeypatch):
+    """Bez kopii TheStatsAPI xG bierzemy z pliku sezonu football-data (HxG/AxG); kolejne zrodlo nie nadpisuje."""
+    from typer import config
+    from typer.features import real_xg
+    from typer.ingest import footballdata_uk as fd
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)            # brak plikow TheStatsAPI
+    csv = (b"Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,HxG,AxG\n"
+           b"E0,08/11/2026,16:30,Man United,Aston Villa,4,4,3.55,2.88\n")
+    monkeypatch.setattr(fd, "download_season", lambda code, s: csv)
+    df = pd.DataFrame(dict(league=["E0"], home=["Man United"], away=["Aston Villa"], date=[dt.date(2026, 11, 8)]))
+    out, pending = attach(df)
+    assert out.loc[0, "xg_h"] == 3.55 and out.loc[0, "xg_a"] == 2.88 and pending == []
+    assert len(real_xg.load_fduk("POL")) == 0                    # Ekstraklasa: plik bez xG

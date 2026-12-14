@@ -32,12 +32,48 @@ def load_cached(league: str) -> pd.DataFrame:
         columns=["src_home", "src_away", "kickoff_utc", "xg_h", "xg_a"])
 
 
+def load_fduk(league: str) -> pd.DataFrame:
+    """xG z pliku biezacego sezonu football-data.co.uk (kolumny HxG/AxG, od 2026/27 w ligach glownych).
+    Plik i tak pobieramy codziennie (wyniki), wiec to zrodlo darmowe i bez klucza. Format jak load_cached."""
+    import io
+    from typer.ingest import footballdata_uk as fd
+    code = (config.leagues().get(league, {}).get("fduk") or {}).get("code")
+    if not code or (config.leagues()[league]["fduk"].get("kind") == "new"):
+        return pd.DataFrame(columns=["src_home", "src_away", "kickoff_utc", "xg_h", "xg_a"])
+    today = pd.Timestamp.now(tz="UTC")
+    y = today.year if today.month >= 7 else today.year - 1
+    parts = []
+    for season in (f"{y - 1}-{y % 100:02d}", f"{y}-{(y + 1) % 100:02d}"):
+        try:
+            raw = fd.download_season(code, season)
+        except Exception:                      # brak pliku sezonu albo zrodlo niedostepne: bez xG z tego sezonu
+            continue
+        d = pd.read_csv(io.StringIO(raw.decode("utf-8-sig", errors="replace")), on_bad_lines="skip")
+        if not {"HxG", "AxG", "HomeTeam", "AwayTeam", "Date"} <= set(d.columns):
+            continue
+        d = d.dropna(subset=["HxG", "AxG"])
+        date = pd.to_datetime(d["Date"], dayfirst=True, errors="coerce")
+        parts.append(pd.DataFrame(dict(src_home=d["HomeTeam"], src_away=d["AwayTeam"],
+                                       kickoff_utc=date.dt.strftime("%Y-%m-%dT12:00:00Z"),
+                                       xg_h=pd.to_numeric(d["HxG"], errors="coerce"),
+                                       xg_a=pd.to_numeric(d["AxG"], errors="coerce"))))
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(
+        columns=["src_home", "src_away", "kickoff_utc", "xg_h", "xg_a"])
+
+
+def load_all(league: str) -> pd.DataFrame:
+    """TheStatsAPI (pierwszenstwo, kolejnosc wierszy) + football-data jako uzupelnienie; duplikaty meczu
+    usuwa attach() (pierwszy wygrywa po dopasowaniu nazw i daty)."""
+    a, b = load_cached(league), load_fduk(league)
+    return pd.concat([x for x in (a, b) if len(x)], ignore_index=True) if len(a) or len(b) else a
+
+
 def attach(df: pd.DataFrame, xg_by_league: dict[str, pd.DataFrame] | None = None) -> tuple[pd.DataFrame, list]:
     """Dolacza xg_h, xg_a po (liga, gospodarz, gosc, data). Zwraca (ramka, niedopasowane nazwy)."""
     out, pending_all = [], []
     for lg, g in df.groupby("league", sort=False):
         xg = (xg_by_league or {}).get(lg)
-        xg = load_cached(lg) if xg is None else xg.copy()
+        xg = load_all(lg) if xg is None else xg.copy()
         g = g.drop(columns=[c for c in ("xg_h", "xg_a") if c in g])
         if xg.empty:
             out.append(g.assign(xg_h=float("nan"), xg_a=float("nan")))
