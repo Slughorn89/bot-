@@ -41,7 +41,7 @@ Ustal albo przyjmij i wypisz jako **Założenia**:
 
 ### 3. Szkielet kalendarza (narzędzie)
 ```bash
-python3 -I /tmp/infl/infl_tool.py plan --start 2026-11-02 --days 14 --karta karta.md \
+python3 -I /tmp/infl/infl_tool.py plan --start 2027-01-04 --days 14 --karta karta.md \
   --rytm "instagram:post=1,karuzela=2,reel=2,story=7;tiktok:reel=4;x:tweet=7" \
   --filary "styl/nisza:40,codzienność:25,kulisy AI:15,interakcja:10,sprzedaż:10" --out kalendarz.csv
 ```
@@ -154,7 +154,7 @@ Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format
 
 ## Oznaczenia: AI i reklama
 
-**AI** (stan: październik 2026, sprawdzaj co kwartał):
+**AI** (stan: grudzień 2026, sprawdzaj co kwartał):
 | Platforma | Co włączyć | Co grozi bez tego |
 |---|---|---|
 | Instagram, Threads | profil: "AI-generated profile" (Edytuj profil); posty z C2PA/IPTC dostają "AI info" | ograniczony zasięg, brak polecania; Instagram sam wykrywa i powiadamia, status w "Stan konta" |
@@ -162,7 +162,7 @@ Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format
 | Fanvue | konto oznaczone jako AI + informacja w bio i opisach | ryzyko blokady konta i wypłat |
 | X | dopisek w bio | zgłoszenia i ograniczenia za wprowadzanie w błąd |
 | YouTube | w Studio zaznacz "treści zmienione lub syntetyczne" | usuwanie filmów, wyłączenie z programu partnerskiego |
-Automatycznych etykiet C2PA nie da się i nie należy usuwać. W UE od 2.12.2026 wchodzi też obowiązek oznaczania maszynowego (metadane) dla systemów już na rynku, więc zostawiaj metadane w plikach.
+Automatycznych etykiet C2PA nie da się i nie należy usuwać. W UE od 2.12.2026 obowiązuje też oznaczanie maszynowe (art. 50 ust. 2, metadane i znaki wodne) dla systemów, które były na rynku już przed 2.08.2026 (okres przejściowy z Digital Omnibus, rozporządzenie 2026/1744). Generatory, z których korzystasz, muszą więc dodawać metadane: nie usuwaj ich przy obróbce, eksporcie ani przez "czyszczące" narzędzia i wybieraj eksport, który je zachowuje.
 
 **Reklama (UOKiK, rekomendacje z 26.09.2022)**:
 - Oznaczenie od razu widoczne, na początku opisu albo na zdjęciu/w nagraniu: `[reklama]`, `#reklama`, `#współpracareklamowa`, `#materiałsponsorowany`, przy własnym produkcie `#autopromocja`. Samo `#ad`, `#współpraca`, `#collab` nie wystarczy. Nazwij markę.
@@ -174,7 +174,7 @@ Automatycznych etykiet C2PA nie da się i nie należy usuwać. W UE od 2.12.2026
 
 ## Okazje w Polsce (narzędzie liczy je samo, z Wielkanocą i świętami ruchomymi)
 Sprzedażowe i lekkie: Walentynki, Dzień Kobiet, Tłusty Czwartek, Prima aprilis, Majówka, Dzień Matki, Dzień Ojca, Dzień Chłopaka, Halloween, Andrzejki, Black Friday, Cyber Monday, Mikołajki, Wigilia i Święta, Sylwester, Blue Monday, pierwszy dzień wiosny i lata.
-**Delikatne (bez sprzedaży i żartów, najwyżej spokojny, krótki post albo przerwa)**: 1.11 Wszystkich Świętych, 2.11 Zaduszki, 11.11 Narodowe Święto Niepodległości, Wielki Piątek, 1.08 rocznica Powstania Warszawskiego, 1.09 rocznica wybuchu II wojny. Persona AI nie "przeżywa" żałoby ani patriotycznych wzruszeń w pierwszej osobie; lepiej neutralny gest (np. biało-czerwone akcenty, cisza w publikacjach).
+**Delikatne (bez sprzedaży i żartów, najwyżej spokojny, krótki post albo przerwa)**: 1.11 Wszystkich Świętych, 2.11 Zaduszki, 11.11 Narodowe Święto Niepodległości, Wielki Piątek, 1.08 rocznica Powstania Warszawskiego, 1.09 rocznica wybuchu II wojny, 13.12 rocznica wprowadzenia stanu wojennego. Persona AI nie "przeżywa" żałoby ani patriotycznych wzruszeń w pierwszej osobie; lepiej neutralny gest (np. biało-czerwone akcenty, cisza w publikacjach).
 
 ## Komentarze i wiadomości (szkice do przejrzenia przez człowieka)
 | Sytuacja | Jak odpowiedzieć | Przykład |
@@ -246,7 +246,7 @@ Kalendarz CSV → arkusz → n8n czyta wiersze `pending` (po kolumnie `id` aktua
 - Reklama: oznaczenie na początku, marka z nazwy, bez deklaracji osobistego używania produktu
 ```
 
-## Ściąga platform (stan: październik 2026)
+## Ściąga platform (stan: grudzień 2026)
 | Platforma | Limit opisu | Hashtagi | Formaty |
 |---|---|---|---|
 | Instagram | 2200 znaków | maks. 5 (twardy limit) | post 4:5, karuzela do 20 slajdów, reel 9:16, stories |
@@ -419,7 +419,8 @@ def occasions(y):
     for (mo, d), n in fixed.items():
         o[date(y, mo, d)] = (n, False)
     for (mo, d), n in {(11, 1): "Wszystkich Świętych", (11, 2): "Zaduszki", (11, 11): "Narodowe Święto Niepodległości",
-                       (8, 1): "rocznica Powstania Warszawskiego", (9, 1): "rocznica wybuchu II wojny"}.items():
+                       (8, 1): "rocznica Powstania Warszawskiego", (9, 1): "rocznica wybuchu II wojny",
+                       (12, 13): "rocznica stanu wojennego"}.items():
         o[date(y, mo, d)] = (n, True)
     e = easter(y)
     o[e - timedelta(days=52)] = ("Tłusty Czwartek", False)
