@@ -1,0 +1,7 @@
+Wykonaj zadanie użytkownika, korzystając ze skilla. Najpierw przeczytaj w całości skill: /home/user/bot-/skills/tresci-ai-influencera/SKILL.md i postępuj według niego (narzędzie infl_tool.py wypakuj z tego pliku SKILL.md do własnego katalogu roboczego /home/user/bot-/skills/tresci-ai-influencera-workspace/iteration-3/eval-2-analiza-wynikow/with_skill/outputs/../work, nie do /tmp/infl). Nie czytaj innych wersji skilla ani plików w katalogu iteration-3 poza swoim.
+Przyjmij, że dzisiaj jest 2026-11-04 (jeśli narzędzie ma opcję --dzis, użyj jej).
+Pliki wejściowe: /home/user/bot-/skills/tresci-ai-influencera-workspace/evals/files/karta-lena.md, /home/user/bot-/skills/tresci-ai-influencera-workspace/evals/files/wyniki-ig-2026-11-02_15.csv, /home/user/bot-/skills/tresci-ai-influencera-workspace/evals/files/kalendarz-lena-2026-11-02_15.csv
+Zapisz wszystkie pliki wynikowe (CSV, karty, itp.) w /home/user/bot-/skills/tresci-ai-influencera-workspace/iteration-3/eval-2-analiza-wynikow/with_skill/outputs, a pełną odpowiedź dla użytkownika (dokładnie to, co byś mu napisał, po polsku) w /home/user/bot-/skills/tresci-ai-influencera-workspace/iteration-3/eval-2-analiza-wynikow/with_skill/outputs/response.md. Nie zadawaj pytań, działaj na rozsądnych założeniach.
+
+Zadanie użytkownika:
+Eksport wyników IG za 2 tygodnie + kalendarz. Co działa, co nie, co zmienić w kolejnym planie?

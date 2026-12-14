@@ -41,7 +41,7 @@ Ustal albo przyjmij i wypisz jako **Założenia**:
 
 ### 3. Szkielet kalendarza (narzędzie)
 ```bash
-python3 -I /tmp/infl/infl_tool.py plan --start 2026-11-02 --days 14 --karta karta.md \
+python3 -I /tmp/infl/infl_tool.py plan --start 2027-01-04 --days 14 --karta karta.md \
   --rytm "instagram:post=1,karuzela=2,reel=2,story=7;tiktok:reel=4;x:tweet=7" \
   --filary "styl/nisza:40,codzienność:25,kulisy AI:15,interakcja:10,sprzedaż:10" --out kalendarz.csv
 ```
@@ -125,7 +125,7 @@ Fakty, porady zdrowotne, finansowe i prawne persona podaje ostrożnie albo wcale
 ```bash
 python3 -I /tmp/infl/infl_tool.py check kalendarz.csv --karta karta.md
 ```
-(bez karty: `--trigger SLOWO_LORA`). Popraw wszystkie **BŁĘDY**: pusty caption, limity znaków i hashtagów, brak oznaczenia AI, brak triggera, słowa niedozwolone, reklama bez poprawnego oznaczenia, deklaracja osobistego użycia produktu w reklamie ("noszę od tygodnia", "testowałam"), wpis wątku ponad limit, slajd karuzeli bez triggera, powtórzone `id`, zła data. Przejrzyj **OSTRZEŻENIA**: daty z przeszłości ze statusem do publikacji, prompt niezgodny z sesją (inny strój albo miejsce), dzień tygodnia w hooku niezgodny z datą, lista w pojedynczym zdjęciu, filar sprzedażowy bez wpisu w `reklama`, złe proporcje, placeholdery w promptach, brak stałych cech, "girl", powtarzalne hooki i opisy, podobne prompty pod rząd (kolejne kadry tej samej sesji są OK), za dużo sprzedaży, sprzedaż w dzień delikatny, za dużo emoji, zakazane tematy z karty. Potem przeczytaj 3 losowe teksty: czy brzmią jak ta sama osoba i czy opisują to, co jest w prompcie?
+(bez karty: `--trigger SLOWO_LORA`). Popraw wszystkie **BŁĘDY**: pusty caption w wierszu do publikacji (w `draft` to tylko ostrzeżenie), limity znaków i hashtagów, brak oznaczenia AI, brak triggera, słowa niedozwolone, reklama bez poprawnego oznaczenia, deklaracja osobistego użycia produktu w reklamie ("noszę od tygodnia", "testowałam"), wpis wątku ponad limit, slajd karuzeli bez triggera, powtórzone `id`, zła data. Przejrzyj **OSTRZEŻENIA**: daty z przeszłości ze statusem do publikacji, prompt niezgodny z sesją (inny strój albo miejsce), dzień tygodnia w hooku niezgodny z datą, lista w pojedynczym zdjęciu, filar sprzedażowy bez wpisu w `reklama`, złe proporcje, placeholdery w promptach, brak stałych cech, "girl", powtarzalne hooki i opisy, podobne prompty pod rząd (kolejne kadry tej samej sesji są OK), za dużo sprzedaży, sprzedaż w dzień delikatny, za dużo emoji, zakazane tematy z karty. Potem przeczytaj 3 losowe teksty: czy brzmią jak ta sama osoba i czy opisują to, co jest w prompcie?
 
 ### 7. Dostarcz
 Jeśli `check` pokazał daty z przeszłości, zacznij od tego odpowiedź: ile wierszy, od kiedy, i dwie opcje (przesunąć cały plan o tydzień albo dać tym wierszom status `draft`). Pipeline działa według statusu, więc ostrzeżenie schowane w środku odpowiedzi łatwo przeoczyć.
@@ -150,11 +150,11 @@ Narzędzie pokazuje też typ hooka (kulisy, liczba, pytanie, POV, błąd, hack, 
 
 Zanim wyciągniesz wnioski, porównaj kalendarz z tym, co wyszło naprawdę: czy hook pasuje do zdjęcia z sesji, czy dzień tygodnia w tekście zgadza się z datą, czy posty sprzedażowe mają oznaczenie reklamy w faktycznym opisie, czy któryś hook poszedł dwa razy. Takie rozjazdy często tłumaczą słaby wynik lepiej niż filar albo pora. Problemy z oznaczeniem reklamy zgłoś jako pilne, do poprawy od razu, niezależnie od nowego planu.
 
-Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format, pora), czego mniej albo inaczej, jeden test (np. 3 reelsy z hookiem typu kulisy o 21:00). Nowe `--filary` i godziny wchodzą do kolejnego `plan`.
+Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format, pora), czego mniej albo inaczej, jeden test (np. 3 reelsy z hookiem typu kulisy o 21:00). Nowe `--filary` i godziny wchodzą do kolejnego `plan`. Gdy proponujesz nowy kalendarz, najlepiej zrób go w całości (kroki 3-6, z opisami i promptami), żeby przeszedł `check` bez błędów. Jeśli zostawiasz tylko szkielet, wiersze bez opisu dostają status `draft`, nie `pending`, bo pipeline bierze każdy wiersz `pending`. Powiedz wprost, czego brakuje.
 
 ## Oznaczenia: AI i reklama
 
-**AI** (stan: październik 2026, sprawdzaj co kwartał):
+**AI** (stan: grudzień 2026, sprawdzaj co kwartał):
 | Platforma | Co włączyć | Co grozi bez tego |
 |---|---|---|
 | Instagram, Threads | profil: "AI-generated profile" (Edytuj profil); posty z C2PA/IPTC dostają "AI info" | ograniczony zasięg, brak polecania; Instagram sam wykrywa i powiadamia, status w "Stan konta" |
@@ -162,7 +162,7 @@ Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format
 | Fanvue | konto oznaczone jako AI + informacja w bio i opisach | ryzyko blokady konta i wypłat |
 | X | dopisek w bio | zgłoszenia i ograniczenia za wprowadzanie w błąd |
 | YouTube | w Studio zaznacz "treści zmienione lub syntetyczne" | usuwanie filmów, wyłączenie z programu partnerskiego |
-Automatycznych etykiet C2PA nie da się i nie należy usuwać. W UE od 2.12.2026 wchodzi też obowiązek oznaczania maszynowego (metadane) dla systemów już na rynku, więc zostawiaj metadane w plikach.
+Automatycznych etykiet C2PA nie da się i nie należy usuwać. W UE od 2.12.2026 obowiązuje też oznaczanie maszynowe (art. 50 ust. 2, metadane i znaki wodne) dla systemów, które były na rynku już przed 2.08.2026 (okres przejściowy z Digital Omnibus, rozporządzenie 2026/1744). Generatory, z których korzystasz, muszą więc dodawać metadane: nie usuwaj ich przy obróbce, eksporcie ani przez "czyszczące" narzędzia i wybieraj eksport, który je zachowuje.
 
 **Reklama (UOKiK, rekomendacje z 26.09.2022)**:
 - Oznaczenie od razu widoczne, na początku opisu albo na zdjęciu/w nagraniu: `[reklama]`, `#reklama`, `#współpracareklamowa`, `#materiałsponsorowany`, przy własnym produkcie `#autopromocja`. Samo `#ad`, `#współpraca`, `#collab` nie wystarczy. Nazwij markę.
@@ -174,7 +174,7 @@ Automatycznych etykiet C2PA nie da się i nie należy usuwać. W UE od 2.12.2026
 
 ## Okazje w Polsce (narzędzie liczy je samo, z Wielkanocą i świętami ruchomymi)
 Sprzedażowe i lekkie: Walentynki, Dzień Kobiet, Tłusty Czwartek, Prima aprilis, Majówka, Dzień Matki, Dzień Ojca, Dzień Chłopaka, Halloween, Andrzejki, Black Friday, Cyber Monday, Mikołajki, Wigilia i Święta, Sylwester, Blue Monday, pierwszy dzień wiosny i lata.
-**Delikatne (bez sprzedaży i żartów, najwyżej spokojny, krótki post albo przerwa)**: 1.11 Wszystkich Świętych, 2.11 Zaduszki, 11.11 Narodowe Święto Niepodległości, Wielki Piątek, 1.08 rocznica Powstania Warszawskiego, 1.09 rocznica wybuchu II wojny. Persona AI nie "przeżywa" żałoby ani patriotycznych wzruszeń w pierwszej osobie; lepiej neutralny gest (np. biało-czerwone akcenty, cisza w publikacjach).
+**Delikatne (bez sprzedaży i żartów, najwyżej spokojny, krótki post albo przerwa)**: 1.11 Wszystkich Świętych, 2.11 Zaduszki, 11.11 Narodowe Święto Niepodległości, Wielki Piątek, 1.08 rocznica Powstania Warszawskiego, 1.09 rocznica wybuchu II wojny, 13.12 rocznica wprowadzenia stanu wojennego. Persona AI nie "przeżywa" żałoby ani patriotycznych wzruszeń w pierwszej osobie; lepiej neutralny gest (np. biało-czerwone akcenty, cisza w publikacjach).
 
 ## Komentarze i wiadomości (szkice do przejrzenia przez człowieka)
 | Sytuacja | Jak odpowiedzieć | Przykład |
@@ -246,7 +246,7 @@ Kalendarz CSV → arkusz → n8n czyta wiersze `pending` (po kolumnie `id` aktua
 - Reklama: oznaczenie na początku, marka z nazwy, bez deklaracji osobistego używania produktu
 ```
 
-## Ściąga platform (stan: październik 2026)
+## Ściąga platform (stan: grudzień 2026)
 | Platforma | Limit opisu | Hashtagi | Formaty |
 |---|---|---|---|
 | Instagram | 2200 znaków | maks. 5 (twardy limit) | post 4:5, karuzela do 20 slajdów, reel 9:16, stories |
@@ -419,7 +419,8 @@ def occasions(y):
     for (mo, d), n in fixed.items():
         o[date(y, mo, d)] = (n, False)
     for (mo, d), n in {(11, 1): "Wszystkich Świętych", (11, 2): "Zaduszki", (11, 11): "Narodowe Święto Niepodległości",
-                       (8, 1): "rocznica Powstania Warszawskiego", (9, 1): "rocznica wybuchu II wojny"}.items():
+                       (8, 1): "rocznica Powstania Warszawskiego", (9, 1): "rocznica wybuchu II wojny",
+                       (12, 13): "rocznica stanu wojennego"}.items():
         o[date(y, mo, d)] = (n, True)
     e = easter(y)
     o[e - timedelta(days=52)] = ("Tłusty Czwartek", False)
@@ -735,7 +736,10 @@ def cmd_check(a):
         hook = r.get("hook", "")
         st = r.get("status", "").lower()
         if fmt != "story" and not cap.strip():
-            E.append(f"{tag}: pusty caption. Kalendarz nie idzie do pipeline'u bez gotowego opisu")
+            if st in LIVE or not st:
+                E.append(f"{tag}: pusty caption przy statusie '{st or 'brak'}'. Pipeline weźmie ten wiersz: dopisz opis albo daj status draft")
+            else:
+                W.append(f"{tag}: pusty caption (status {st}, szkic). Przed zmianą na pending dopisz opis")
         elif fmt == "story" and not (cap.strip() or r.get("cta", "").strip() or r.get("uwagi", "").strip()):
             W.append(f"{tag}: story bez tekstu, naklejki i opisu w uwagach")
         if r.get("id"):

@@ -1,0 +1,44 @@
+Postów: 14 | mianownik: zasięg | ER = (polubienia+komentarze+zapisania+udostępnienia)/mianownik
+Mediana ER: 4.88%
+
+Filary: n | mediana ER | zapisania/1000 | udostępnienia/1000 | obserwacje/1000
+  kulisy AI                      2 | 11.41% | 13.2 | 17.7 | 4.3
+  interakcja                     1 |  7.69% | 10.0 | 8.1 | 3.2  (za mało danych)
+  styl/nisza                     6 |  5.31% | 6.8 | 5.2 | 2.0
+  codzienność                    4 |  4.78% | 6.8 | 4.5 | 1.7
+  sprzedaż                       1 |  3.10% | 5.3 | 2.8 | 1.0  (za mało danych)
+
+Platforma/format: n | mediana ER | zapisania/1000 | udostępnienia/1000 | obserwacje/1000
+  instagram/reel                 6 |  7.48% | 9.9 | 10.4 | 3.2
+  instagram/karuzela             4 |  4.78% | 8.2 | 4.5 | 1.7
+  instagram/post                 4 |  4.03% | 4.4 | 3.6 | 1.3
+
+Dzień tygodnia: n | mediana ER | zapisania/1000 | udostępnienia/1000 | obserwacje/1000
+  nd                             2 |  8.54% | 10.8 | 12.2 | 3.6
+  pon                            2 |  7.64% | 8.5 | 10.3 | 2.7
+  sob                            2 |  5.98% | 8.3 | 5.7 | 2.1
+  śr                             2 |  5.40% | 7.6 | 5.5 | 2.1
+  wt                             2 |  5.01% | 7.5 | 4.9 | 1.9
+  czw                            2 |  4.62% | 5.7 | 4.7 | 1.8
+  pt                             2 |  4.59% | 6.5 | 4.3 | 1.5
+
+Pora: n | mediana ER | zapisania/1000 | udostępnienia/1000 | obserwacje/1000
+  wieczór 19-24                 10 |  6.32% | 9.3 | 8.1 | 2.6
+  popołudnie 15-19               4 |  4.03% | 4.4 | 3.6 | 1.3
+
+Najlepsze (udostępnienia + zapisania + ER):
+  2026-11-02 19:36 instagram/reel [kulisy AI] ER 12.10% | Tak powstaje moje zdjęcie krok po kroku
+  2026-11-15 19:33 instagram/reel [kulisy AI] ER 10.72% | Ile wersji mnie odrzucono, zanim wyszło to zdjęcie
+  2026-11-11 19:36 instagram/reel [interakcja] ER 7.69% | Kawa na mieście czy w domu? Bez kombinowania
+  2026-11-10 19:04 instagram/karuzela [styl/nisza] ER 6.29% | Mały hack: podwijanie rękawów oversize
+  2026-11-14 19:46 instagram/reel [styl/nisza] ER 7.26% | Kurtka skórzana, ale bez klimatu motocyklisty
+Najsłabsze:
+  2026-11-04 19:18 instagram/karuzela [sprzedaż] ER 3.10% | Ten sweter z Wełniaka noszę od tygodnia
+  2026-11-09 18:46 instagram/post [codzienność] ER 3.18% | Mój listopadowy rytuał z kawą
+  2026-11-03 18:33 instagram/post [styl/nisza] ER 3.74% | 3 swetry z lumpeksu, które wyglądają na drogie
+
+WNIOSKI DO PLANU:
+  - Więcej 'kulisy AI' (mediana ER 11.41%), mniej albo inaczej 'codzienność' (4.78%).
+  - Najlepszy format: instagram/reel; najsłabszy: instagram/post.
+  - Pora z najlepszą medianą: wieczór 19-24. Przetestuj tam 2-3 posty więcej przed stałą zmianą.
+  - Mniej niż 20 postów: traktuj wnioski jako wskazówkę, nie regułę.
