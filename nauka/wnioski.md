@@ -65,6 +65,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-11 ok. 06:51 | 46 929,4 | 1 452,61 | 57,81 | 733,56 | 7,049 | 3,695 | 0,05451 |
 | 2026-12-12 ok. 06:51 | 47 616,8 | 1 463,55 | 57,95 | 745,17 | 7,289 | 3,818 | 0,0556 |
 | 2026-12-13 ok. 06:51 | 48 406,6 | 1 487,83 | 58,03 | 730,57 | 7,251 | 4,019 | 0,05762 |
+| 2026-12-14 ok. 06:51 | 47 551,1 | 1 485,51 | 58,05 | 718,4 | 7,331 | 4,046 | 0,05921 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -116,3 +117,10 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 20.12 (21.12 00:00 UTC). *ZEC: CRYPTO
 - [HIPOTEZA] Stan „głęboko pod EMA200 i RSI < 30” (BAT) daje odbicie częściej niż przeciętnie. Sprawdzę to na kolejnych tygodniach, a nie na tej jednej prognozie.
 - Uwaga metodyczna: 7 prognoz z jednego tygodnia to w praktyce 1 do 2 niezależnych obserwacji, bo krypto rusza się razem. Próg kalibracji zmieniam na 30 prognoz i co najmniej 8 tygodni.
 - Kalendarz USA (TradingView, ważne): PPI 15.12 13:30 UTC (prognoza −0,2% m/m), sprzedaż detaliczna 16.12 13:30 (0,0%), budowy domów 17.12, PCE bazowe i PKB 23.12.
+
+## Rozliczenie poranne 2026-12-14 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. Prognozy kierunkowe na 14 do 20.12 czekają na zamknięcie D1 z 20.12. Rozliczone prognozy: 7, do 30 brakuje 23.
+- [FAKT] Zmiana w 24h (skrypt): BTC −1,77%, ETH −0,16%, SOL +0,03%, ZEC −1,67%, LINK +1,10%, UNI +0,67%, BAT +2,76%.
+- [FAKT] Stan prognoz kierunkowych wobec ceny odniesienia (tylko podgląd, rozstrzyga zamknięcie 20.12): BTC −0,10%, ETH +1,06%, SOL +0,99%, ZEC −0,48%, LINK +1,69%, UNI +2,09%, BAT +3,79%.
+- Poprawka: pole „opublikowano” prognoz z 14.12 miało 10:00 UTC, czyli czas z przyszłości względem commita (04:48 UTC). Poprawione na 04:48 UTC. Na wynik nie wpływa, bo liczy się świeca D1 z 20.12.
+- [HIPOTEZA] Brak nowych.
