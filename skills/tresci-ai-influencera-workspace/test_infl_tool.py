@@ -225,6 +225,15 @@ def test_all():
         ids6 = [r["id"] for r in rows6]
         assert len(ids6) == len(set(ids6)) and any(i.startswith("lena-20270101-") for i in ids6), ids6[-3:]
         assert all(r["format"] == "story" for r in rows6 if r["data"] == "2026-12-13"), "13.12 powinien mieć tylko story"
+
+        # 10. szkielet: pusty caption w wierszu draft to ostrzeżenie, nie błąd
+        rows7 = [dict(r) for r in csv.DictReader(open(path, encoding="utf-8"))]
+        fi = next(i for i, r in enumerate(rows7) if r["format"] != "story")
+        rows7[fi]["caption"], rows7[fi]["status"] = "", "draft"
+        p7 = os.path.join(d, "szkielet.csv")
+        write_csv(p7, cols, rows7)
+        code, out = run(tool, "check", p7, "--karta", card, "--dzis", "2026-11-05")
+        assert code == 0 and "pusty caption (status draft" in out, out
     print("OK: wszystkie testy przeszły")
 
 

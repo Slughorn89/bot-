@@ -125,7 +125,7 @@ Fakty, porady zdrowotne, finansowe i prawne persona podaje ostrożnie albo wcale
 ```bash
 python3 -I /tmp/infl/infl_tool.py check kalendarz.csv --karta karta.md
 ```
-(bez karty: `--trigger SLOWO_LORA`). Popraw wszystkie **BŁĘDY**: pusty caption, limity znaków i hashtagów, brak oznaczenia AI, brak triggera, słowa niedozwolone, reklama bez poprawnego oznaczenia, deklaracja osobistego użycia produktu w reklamie ("noszę od tygodnia", "testowałam"), wpis wątku ponad limit, slajd karuzeli bez triggera, powtórzone `id`, zła data. Przejrzyj **OSTRZEŻENIA**: daty z przeszłości ze statusem do publikacji, prompt niezgodny z sesją (inny strój albo miejsce), dzień tygodnia w hooku niezgodny z datą, lista w pojedynczym zdjęciu, filar sprzedażowy bez wpisu w `reklama`, złe proporcje, placeholdery w promptach, brak stałych cech, "girl", powtarzalne hooki i opisy, podobne prompty pod rząd (kolejne kadry tej samej sesji są OK), za dużo sprzedaży, sprzedaż w dzień delikatny, za dużo emoji, zakazane tematy z karty. Potem przeczytaj 3 losowe teksty: czy brzmią jak ta sama osoba i czy opisują to, co jest w prompcie?
+(bez karty: `--trigger SLOWO_LORA`). Popraw wszystkie **BŁĘDY**: pusty caption w wierszu do publikacji (w `draft` to tylko ostrzeżenie), limity znaków i hashtagów, brak oznaczenia AI, brak triggera, słowa niedozwolone, reklama bez poprawnego oznaczenia, deklaracja osobistego użycia produktu w reklamie ("noszę od tygodnia", "testowałam"), wpis wątku ponad limit, slajd karuzeli bez triggera, powtórzone `id`, zła data. Przejrzyj **OSTRZEŻENIA**: daty z przeszłości ze statusem do publikacji, prompt niezgodny z sesją (inny strój albo miejsce), dzień tygodnia w hooku niezgodny z datą, lista w pojedynczym zdjęciu, filar sprzedażowy bez wpisu w `reklama`, złe proporcje, placeholdery w promptach, brak stałych cech, "girl", powtarzalne hooki i opisy, podobne prompty pod rząd (kolejne kadry tej samej sesji są OK), za dużo sprzedaży, sprzedaż w dzień delikatny, za dużo emoji, zakazane tematy z karty. Potem przeczytaj 3 losowe teksty: czy brzmią jak ta sama osoba i czy opisują to, co jest w prompcie?
 
 ### 7. Dostarcz
 Jeśli `check` pokazał daty z przeszłości, zacznij od tego odpowiedź: ile wierszy, od kiedy, i dwie opcje (przesunąć cały plan o tydzień albo dać tym wierszom status `draft`). Pipeline działa według statusu, więc ostrzeżenie schowane w środku odpowiedzi łatwo przeoczyć.
@@ -150,7 +150,7 @@ Narzędzie pokazuje też typ hooka (kulisy, liczba, pytanie, POV, błąd, hack, 
 
 Zanim wyciągniesz wnioski, porównaj kalendarz z tym, co wyszło naprawdę: czy hook pasuje do zdjęcia z sesji, czy dzień tygodnia w tekście zgadza się z datą, czy posty sprzedażowe mają oznaczenie reklamy w faktycznym opisie, czy któryś hook poszedł dwa razy. Takie rozjazdy często tłumaczą słaby wynik lepiej niż filar albo pora. Problemy z oznaczeniem reklamy zgłoś jako pilne, do poprawy od razu, niezależnie od nowego planu.
 
-Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format, pora), czego mniej albo inaczej, jeden test (np. 3 reelsy z hookiem typu kulisy o 21:00). Nowe `--filary` i godziny wchodzą do kolejnego `plan`.
+Z wyników wyciągasz 3 decyzje na następny okres: czego więcej (filar, format, pora), czego mniej albo inaczej, jeden test (np. 3 reelsy z hookiem typu kulisy o 21:00). Nowe `--filary` i godziny wchodzą do kolejnego `plan`. Gdy proponujesz nowy kalendarz, najlepiej zrób go w całości (kroki 3-6, z opisami i promptami), żeby przeszedł `check` bez błędów. Jeśli zostawiasz tylko szkielet, wiersze bez opisu dostają status `draft`, nie `pending`, bo pipeline bierze każdy wiersz `pending`. Powiedz wprost, czego brakuje.
 
 ## Oznaczenia: AI i reklama
 
@@ -736,7 +736,10 @@ def cmd_check(a):
         hook = r.get("hook", "")
         st = r.get("status", "").lower()
         if fmt != "story" and not cap.strip():
-            E.append(f"{tag}: pusty caption. Kalendarz nie idzie do pipeline'u bez gotowego opisu")
+            if st in LIVE or not st:
+                E.append(f"{tag}: pusty caption przy statusie '{st or 'brak'}'. Pipeline weźmie ten wiersz: dopisz opis albo daj status draft")
+            else:
+                W.append(f"{tag}: pusty caption (status {st}, szkic). Przed zmianą na pending dopisz opis")
         elif fmt == "story" and not (cap.strip() or r.get("cta", "").strip() or r.get("uwagi", "").strip()):
             W.append(f"{tag}: story bez tekstu, naklejki i opisu w uwagach")
         if r.get("id"):

@@ -1,0 +1,14 @@
+
+OSTRZEŻENIA (34):
+  - wiersz 5 (2026-11-17 instagram reel): reel bez prompt_wideo (ruch/kamera)
+  - wiersz 11 (2026-11-20 instagram reel): reel bez prompt_wideo (ruch/kamera)
+  - wiersz 17 (2026-11-23 instagram reel): reel bez prompt_wideo (ruch/kamera)
+  - wiersz 21 (2026-11-25 instagram reel): reel bez prompt_wideo (ruch/kamera)
+  - wiersz 27 (2026-11-28 instagram reel): reel bez prompt_wideo (ruch/kamera)
+  - wiersz 29 (2026-11-29 instagram reel): reel bez prompt_wideo (ruch/kamera)
+
+INFO (2):
+  - Okres 2026-11-16 - 2026-11-29, wierszy: 28
+  - Filary: styl/nisza 6, kulisy AI 3, codzienność 3, interakcja 1, sprzedaż 1
+
+WYNIK: OK
