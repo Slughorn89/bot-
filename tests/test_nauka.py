@@ -46,3 +46,15 @@ def test_real_eth_case_matches_journal():
     r = score(p, json.loads((base / p["dane"]).read_text()))
     assert r["plan"] == "limit się nie wypełnił"
     assert r["rynek"]["spelnia_min_2R"] is False
+
+
+def test_kierunek_brier_and_pending():
+    from rozlicz import score_kierunek, podsumuj
+    p = {"id": "k", "aktywo": "X", "cena_odniesienia": 100, "rozstrzygniecie": "2026-12-03T04:00:00Z",
+         "p_wzrost": 0.7, "p_baza": 0.5}
+    assert score_kierunek(p, None)["status"] == "czeka na dane"
+    b = bars([(100, 101, 99, 100), (100, 106, 99, 105)])
+    w = score_kierunek(p, b)
+    assert w["wzrost"] is True and w["brier_model"] == 0.09 and w["brier_moneta"] == 0.25
+    s = podsumuj([w])
+    assert s["rozliczone_kierunkowe"] == 1 and s["brier_model"] < s["brier_baza"]

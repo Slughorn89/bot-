@@ -1,13 +1,196 @@
 [
-  {"id": "2026-12-03-BTC-short-warunkowy", "aktywo": "BTC", "kierunek": "short",
-   "opublikowano": "2026-12-03T12:30:00Z", "wazne_do": "2026-12-08T23:59:00Z",
-   "cena_przy_publikacji": 51809, "pewnosc": 0.50, "decyzja": "brak trade'u",
-   "strefa": [56800, 58300], "wyzwalacz": 56000, "wejscie": 57500, "stop": 61600, "tp": [51000, 45000],
-   "niesprawdzalne": ["funding > +0,01%/8h (brak danych o fundingu w tym środowisku)"],
-   "dane": "dane/BTCUSDT_4h_2026-12-03_09.json"},
-  {"id": "2026-12-03-ETH-short-warunkowy", "aktywo": "ETH", "kierunek": "short",
-   "opublikowano": "2026-12-03T12:30:00Z", "wazne_do": "2026-12-08T23:59:00Z",
-   "cena_przy_publikacji": 1516, "pewnosc": 0.52, "decyzja": "brak trade'u",
-   "strefa": [1640, 1700], "wyzwalacz": 1640, "wejscie": 1670, "stop": 1790, "tp": [1480, 1300],
-   "dane": "dane/ETHUSDT_4h_2026-12-03_09.json"}
+ {
+  "id": "2026-12-03-BTC-short-warunkowy",
+  "aktywo": "BTC",
+  "kierunek": "short",
+  "opublikowano": "2026-12-03T12:30:00Z",
+  "wazne_do": "2026-12-08T23:59:00Z",
+  "cena_przy_publikacji": 51809,
+  "pewnosc": 0.5,
+  "decyzja": "brak trade'u",
+  "strefa": [
+   56800,
+   58300
+  ],
+  "wyzwalacz": 56000,
+  "wejscie": 57500,
+  "stop": 61600,
+  "tp": [
+   51000,
+   45000
+  ],
+  "niesprawdzalne": [
+   "funding > +0,01%/8h (brak danych o fundingu w tym środowisku)"
+  ],
+  "dane": "dane/BTCUSDT_4h_2026-12-03_09.json"
+ },
+ {
+  "id": "2026-12-03-ETH-short-warunkowy",
+  "aktywo": "ETH",
+  "kierunek": "short",
+  "opublikowano": "2026-12-03T12:30:00Z",
+  "wazne_do": "2026-12-08T23:59:00Z",
+  "cena_przy_publikacji": 1516,
+  "pewnosc": 0.52,
+  "decyzja": "brak trade'u",
+  "strefa": [
+   1640,
+   1700
+  ],
+  "wyzwalacz": 1640,
+  "wejscie": 1670,
+  "stop": 1790,
+  "tp": [
+   1480,
+   1300
+  ],
+  "dane": "dane/ETHUSDT_4h_2026-12-03_09.json"
+ },
+ {
+  "id": "2026-12-14-BTC-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "BTC",
+  "symbol": "BYBIT:BTCUSDT",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 47600.1,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.5116,
+  "p_baza": 0.5059,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=344 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 32.0,
+   "dyst_ema200_pct": -32.9,
+   "turtle": "short aktywny",
+   "dolek55": 40850,
+   "wyjscie_short20": 62219.5
+  },
+  "dane": "dane/BTC_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-14-ETH-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "ETH",
+  "symbol": "BYBIT:ETHUSDT",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 1469.9,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.4595,
+  "p_baza": 0.4874,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=457 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 35.9,
+   "dyst_ema200_pct": -30.7,
+   "turtle": "short aktywny",
+   "dolek55": 1243.01,
+   "wyjscie_short20": 1755.04
+  },
+  "dane": "dane/ETH_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-14-SOL-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "SOL",
+  "symbol": "BYBIT:SOLUSDT",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 57.48,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.4444,
+  "p_baza": 0.4776,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=441 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 31.6,
+   "dyst_ema200_pct": -35.5,
+   "turtle": "short aktywny",
+   "dolek55": 51.99,
+   "wyjscie_short20": 74.25
+  },
+  "dane": "dane/SOL_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-14-ZEC-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "ZEC",
+  "symbol": "CRYPTO:ZECUSD",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 721.85,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.489,
+  "p_baza": 0.4944,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=1002 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 40.9,
+   "dyst_ema200_pct": -15.5,
+   "turtle": "short aktywny",
+   "dolek55": 662.91,
+   "wyjscie_short20": 980.77
+  },
+  "dane": "dane/ZEC_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-14-LINK-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "LINK",
+  "symbol": "BYBIT:LINKUSDT",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 7.209,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.4663,
+  "p_baza": 0.4624,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=519 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 31.4,
+   "dyst_ema200_pct": -30.0,
+   "turtle": "short aktywny",
+   "dolek55": 6.868,
+   "wyjscie_short20": 9.718
+  },
+  "dane": "dane/LINK_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-14-UNI-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "UNI",
+  "symbol": "BYBIT:UNIUSDT",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 3.963,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.4434,
+  "p_baza": 0.4706,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=557 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 37.2,
+   "dyst_ema200_pct": -26.9,
+   "turtle": "short aktywny",
+   "dolek55": 3.375,
+   "wyjscie_short20": 5.021
+  },
+  "dane": "dane/UNI_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-14-BAT-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "BAT",
+  "symbol": "BYBIT:BATUSDT",
+  "opublikowano": "2026-12-14T10:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-13",
+  "cena_odniesienia": 0.05705,
+  "rozstrzygniecie": "2026-12-20T00:00:00Z",
+  "p_wzrost": 0.6377,
+  "p_baza": 0.471,
+  "model": "baza7.pine: stan pod EMA200 x RSI, n=69 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 27.3,
+   "dyst_ema200_pct": -43.1,
+   "turtle": "short aktywny",
+   "dolek55": 0.05374,
+   "wyjscie_short20": 0.08239
+  },
+  "dane": "dane/BAT_1D_2026-12-13_20.json"
+ }
 ]

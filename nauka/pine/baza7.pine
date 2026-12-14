@@ -1,0 +1,52 @@
+//@version=6
+// Prognoza bazowa: historyczny odsetek wzrostów w 7 świec dla bieżącego stanu rynku.
+// Stan = (cena pod/nad EMA200) x (RSI14 <30 / 30-45 / >45). Bez lookahead: wynik dla stanu z bar-7
+// jest zliczany dopiero na bieżącej świecy. Okna 7-dniowe się nakładają, więc n zawyża niezależność.
+indicator("baza7 bez lookahead", overlay=false)
+H = 7
+e = ta.ema(close, 200)
+r = ta.rsi(close, 14)
+bear = close < e
+b = r < 30 ? 0 : r < 45 ? 1 : 2
+key = (bear ? 0 : 3) + b
+var cnt = array.new_float(6, 0.0)
+var up = array.new_float(6, 0.0)
+var sret = array.new_float(6, 0.0)
+var allN = 0.0
+var allUp = 0.0
+if bar_index >= 200 + H
+    k = key[H]
+    ret = close / close[H] - 1
+    array.set(cnt, k, array.get(cnt, k) + 1)
+    array.set(sret, k, array.get(sret, k) + ret)
+    allN += 1
+    if ret > 0
+        array.set(up, k, array.get(up, k) + 1)
+        allUp += 1
+n = array.get(cnt, key)
+p = n > 0 ? array.get(up, key) / n : na
+mr = n > 0 ? array.get(sret, key) / n : na
+dn55 = ta.lowest(low, 55)[1]
+up55 = ta.highest(high, 55)[1]
+lo20 = ta.lowest(low, 20)[1]
+hi20 = ta.highest(high, 20)[1]
+var int pos = 0
+if close > up55
+    pos := 1
+if close < dn55
+    pos := -1
+if pos == 1 and close < lo20
+    pos := 0
+if pos == -1 and close > hi20
+    pos := 0
+plot(p, "p_up7")
+plot(n, "n_stan")
+plot(mr * 100, "sr_zwrot7_pct")
+plot(allN > 0 ? allUp / allN : na, "p_up7_wszystkie")
+plot(key, "stan")
+plot(r, "rsi")
+plot((close / e - 1) * 100, "dyst_ema200_pct")
+plot(pos, "turtle_pozycja")
+plot(dn55, "dolek55")
+plot(hi20, "wyjscie_short20")
+plot(close, "close")

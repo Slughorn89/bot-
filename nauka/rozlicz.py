@@ -107,12 +107,42 @@ def score(p: dict, bars: dict) -> dict:
     return out
 
 
+def score_kierunek(p: dict, bars: dict | None) -> dict:
+    """Prognoza kierunku: p_wzrost = szansa, że zamknięcie świecy D1 z t_rozstrzygniecia
+    będzie wyższe niż cena_odniesienia. Ocena: Brier (niżej = lepiej) dla modelu,
+    dla stopy bazowej (wszystkie stany) i dla rzutu monetą (0,5)."""
+    out = {"id": p["id"], "aktywo": p["aktywo"], "typ": "kierunek"}
+    t_res = _ts(p["rozstrzygniecie"])
+    if bars is None or t_res not in bars["t"]:
+        return {**out, "status": "czeka na dane"}
+    c = bars["c"][bars["t"].index(t_res)]
+    wynik = 1.0 if c > p["cena_odniesienia"] else 0.0
+    b = lambda q: round((q - wynik) ** 2, 4)  # noqa: E731
+    return {**out, "status": "rozliczona", "zamkniecie": c, "wzrost": bool(wynik),
+            "brier_model": b(p["p_wzrost"]), "brier_baza": b(p["p_baza"]), "brier_moneta": b(0.5)}
+
+
+def podsumuj(wyniki: list[dict]) -> dict:
+    r = [w for w in wyniki if w.get("typ") == "kierunek" and w["status"] == "rozliczona"]
+    if not r:
+        return {"rozliczone_kierunkowe": 0}
+    m = lambda k: round(sum(w[k] for w in r) / len(r), 4)  # noqa: E731
+    return {"rozliczone_kierunkowe": len(r), "brier_model": m("brier_model"),
+            "brier_baza": m("brier_baza"), "brier_moneta": m("brier_moneta"),
+            "uwaga": "prognozy z tego samego tygodnia są silnie skorelowane; liczy się liczba tygodni"}
+
+
 def main(path: str) -> None:
     base = Path(path).parent
     prognozy = json.loads(Path(path).read_text(encoding="utf-8"))
+    wyniki = []
     for p in prognozy:
-        bars = json.loads((base / p["dane"]).read_text(encoding="utf-8"))
-        print(json.dumps(score(p, bars), ensure_ascii=False, indent=2))
+        f = base / p["dane"] if p.get("dane") else None
+        bars = json.loads(f.read_text(encoding="utf-8")) if f and f.exists() else None
+        w = score_kierunek(p, bars) if p.get("typ") == "kierunek" else score(p, bars)
+        wyniki.append(w)
+        print(json.dumps(w, ensure_ascii=False, indent=2))
+    print(json.dumps({"podsumowanie": podsumuj(wyniki)}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

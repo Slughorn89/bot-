@@ -92,3 +92,27 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 - [FAKT] Nowych ani aktywnych prognoz brak, wynik 0 R. Rozliczone prognozy kierunkowe: 7, do 30 brakuje 23.
 - [FAKT] Zmiana w 24h od 12.12 06:51 UTC (policzona skryptem): BTC +1,66%, ETH +1,66%, SOL +0,14%, ZEC −1,96%, LINK −0,52%, UNI +5,26%, BAT +3,63%. RSI D1: BAT 28,3, LINK 32,3, SOL 33,0, BTC 34,4, ETH 37,8, UNI 38,7, ZEC 41,8 (TradingView).
 - [HIPOTEZA] Brak nowych. Pętla nauki czeka na nowy raport z prognozami.
+
+## Aktualizacja 2026-12-14: nowe prognozy kierunkowe (pętla nauki rusza)
+Problem: od 9.12 pętla stała, bo plany warunkowe rzadko się uruchamiają. Rozwiązanie: co tydzień 7 prognoz
+„czy za 7 dni cena będzie wyższa”, z liczbową szansą z modelu `nauka/pine/baza7.pine` (TradingView, D1, cała historia,
+bez lookahead), ocenianych miarą Briera wobec stopy bazowej i rzutu monetą. Szanse wpisuję z modelu bez ręcznych poprawek.
+
+| Aktywo | Cena odn. (D1 13.12) | Szansa wzrostu 7d (model) | n stanu | Baza (wszystkie dni) | RSI D1 | Od EMA200 | Turtle |
+|---|---|---|---|---|---|---|---|
+| BTC | 47 600,1 | 51,2% | 344 | 50,6% | 32,0 | −32,9% | short od wybicia dołka 55d |
+| ETH | 1 469,9 | 46,0% | 457 | 48,7% | 35,9 | −30,7% | short |
+| SOL | 57,48 | 44,4% | 441 | 47,8% | 31,6 | −35,5% | short |
+| ZEC* | 721,85 | 48,9% | 1002 | 49,4% | 40,9 | −15,5% | short |
+| LINK | 7,209 | 46,6% | 519 | 46,2% | 31,4 | −30,0% | short |
+| UNI | 3,963 | 44,3% | 557 | 47,1% | 37,2 | −26,9% | short |
+| BAT | 0,05705 | 63,8% | 69 | 47,1% | 27,3 | −43,1% | short |
+
+Rozstrzygnięcie: zamknięcie świecy D1 z 20.12 (21.12 00:00 UTC). *ZEC: CRYPTO:ZECUSD.
+
+- [FAKT] Wszystkie 7 aktywów jest pod EMA200 (od −15,5% do −43,1%) i w aktywnym shorcie Turtle System 2.
+- [FAKT] Dla 6 z 7 aktywów model daje 44 do 51%, czyli prawie rzut monetą. Tylko BAT (RSI < 30) ma 63,8%, ale na n=69 nakładających się okien, co realnie znaczy kilkanaście niezależnych przypadków.
+- [INTERPRETACJA] Historia nie daje tu przewagi kierunkowej na 7 dni. Brak trade'u nadal jest właściwą decyzją: żadna szansa nie przekracza progu pewności 0,6 poza BAT, a BAT ma za małą próbę.
+- [HIPOTEZA] Stan „głęboko pod EMA200 i RSI < 30” (BAT) daje odbicie częściej niż przeciętnie. Sprawdzę to na kolejnych tygodniach, a nie na tej jednej prognozie.
+- Uwaga metodyczna: 7 prognoz z jednego tygodnia to w praktyce 1 do 2 niezależnych obserwacji, bo krypto rusza się razem. Próg kalibracji zmieniam na 30 prognoz i co najmniej 8 tygodni.
+- Kalendarz USA (TradingView, ważne): PPI 15.12 13:30 UTC (prognoza −0,2% m/m), sprzedaż detaliczna 16.12 13:30 (0,0%), budowy domów 17.12, PCE bazowe i PKB 23.12.
