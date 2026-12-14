@@ -213,8 +213,10 @@ def snapshot_odds(engine: sa.Engine, now: datetime | None = None) -> dict:
     db.upsert(engine, db.odds_snapshots, rows, list(key), update=False)
     if pending_total:
         alert(f"{pending_total} nazw druzyn czeka na reczne mapowanie (entity_map, status pending)")
+    from typer.pipeline import value_shadow
     return dict(snapshots=len(rows), pending=pending_total, zapytania=calls,
-                kredyty_w_miesiacu=ledger.used("the_odds_api", now))
+                kredyty_w_miesiacu=ledger.used("the_odds_api", now),
+                cien_betclic_vs_pinnacle=value_shadow.record(engine))
 
 
 def collect_lineups(engine: sa.Engine, now: datetime | None = None, lead_minutes: int = 75) -> dict:

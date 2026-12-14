@@ -184,6 +184,12 @@ def cmd_learn(a):
             verdict = "AWANS MOZLIWY" if c["awans"] else "czeka"
             lines.append(f"{v}: n {c['n']}, roznica log loss {c['roznica']:+.4f}, "
                          f"CI90 {c['ci90'][0]:+.4f}..{c['ci90'][1]:+.4f} -> {verdict}")
+    from typer.pipeline import value_shadow
+    vs = value_shadow.evaluate(eng)
+    if vs.get("n"):
+        f = lambda d: f"{d['mean']:+.1%} (CI95 {d['ci95'][0]:+.1%}..{d['ci95'][1]:+.1%})" if d else "za malo"
+        lines.append(f"cien Betclic > uczciwy Pinnacle (wpis 36): {vs['n']} kandydatow, ROI {f(vs['roi'])}, "
+                     f"z podatkiem 12% {f(vs['roi_z_podatkiem'])}, CLV ({vs['n_clv']}) {f(vs.get('clv'))}")
     msg = "\n".join(lines)
     print(msg)
     if getattr(a, "send", False):
