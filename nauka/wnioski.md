@@ -69,6 +69,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-15 ok. 06:51 | 43 802,5 | 1 359,88 | 54,93 | 626,18 | 6,767 | 3,744 | 0,05534 |
 | 2026-12-16 ok. 06:51 | 44 375,1 | 1 391,86 | 55,36 | 626 | 6,966 | 3,8 | 0,0547 |
 | 2026-12-17 ok. 06:51 | 45 273,2 | 1 408,74 | 55,99 | 662,88 | 7,392 | 3,975 | 0,05911 |
+| 2026-12-18 ok. 06:51 | 44 947,6 | 1 431,02 | 55,8 | 646,16 | 7,6 | 3,99 | 0,06165 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -145,4 +146,10 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 20.12 (21.12 00:00 UTC). *ZEC: CRYPTO
 - [FAKT] Rozliczone: nic nowego, wynik 0 R. Prognozy kierunkowe czekają na zamknięcie D1 z 20.12. Rozliczone prognozy: 7, do 30 brakuje 23.
 - [FAKT] Zmiana w 24h (skrypt): BTC +2,02%, ETH +1,21%, SOL +1,14%, ZEC +5,89%, LINK +6,12%, UNI +4,61%, BAT +8,06%. RSI D1: BTC 31,5, SOL 33,0, BAT 33,6, ETH 35,6, ZEC 39,3, LINK 39,5, UNI 40,1.
 - [FAKT] Podgląd prognoz kierunkowych wobec ceny odniesienia: BTC −4,89%, ETH −4,16%, SOL −2,59%, ZEC −8,17%, LINK +2,54%, UNI +0,30%, BAT +3,61%. Rozstrzyga zamknięcie 20.12.
+- [HIPOTEZA] Brak nowych.
+
+## Rozliczenie poranne 2026-12-18 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. Prognozy kierunkowe czekają na zamknięcie D1 z 20.12. Rozliczone prognozy: 7, do 30 brakuje 23.
+- [FAKT] Zmiana w 24h (skrypt): BTC −0,72%, ETH +1,58%, SOL −0,34%, ZEC −2,52%, LINK +2,81%, UNI +0,38%, BAT +4,30%. RSI D1: BTC 30,4, SOL 32,8, ZEC 37,9, ETH 38,3, BAT 38,3, UNI 40,6, LINK 43,4.
+- [FAKT] Podgląd prognoz kierunkowych wobec ceny odniesienia: BTC −5,57%, ETH −2,65%, SOL −2,92%, ZEC −10,49%, LINK +5,42%, UNI +0,68%, BAT +8,06%. Rozstrzyga zamknięcie 20.12.
 - [HIPOTEZA] Brak nowych.
