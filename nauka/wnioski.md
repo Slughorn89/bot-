@@ -72,6 +72,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-18 ok. 06:51 | 44 947,6 | 1 431,02 | 55,8 | 646,16 | 7,6 | 3,99 | 0,06165 |
 | 2026-12-19 ok. 06:51 | 47 080,1 | 1 566,08 | 60,14 | 683,3 | 7,984 | 4,435 | 0,06904 |
 | 2026-12-20 ok. 06:51 | 46 586,1 | 1 549,1 | 59,51 | 671,48 | 7,866 | 4,466 | 0,0663 |
+| 2026-12-21 ok. 06:51 | 45 854,5 | 1 519,49 | 59,23 | 651,21 | 7,848 | 4,445 | 0,0628 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -167,3 +168,42 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 20.12 (21.12 00:00 UTC). *ZEC: CRYPTO
 - [FAKT] Zmiana w 24h (skrypt): BTC −1,05%, ETH −1,08%, SOL −1,05%, ZEC −1,73%, LINK −1,48%, UNI +0,70%, BAT −3,97%.
 - [FAKT] Podgląd wobec ceny odniesienia (06:51 UTC, świeca w trakcie): BTC −2,13%, ETH +5,39%, SOL +3,53%, ZEC −6,98%, LINK +9,11%, UNI +12,69%, BAT +16,21%.
 - [HIPOTEZA] Brak nowych.
+
+## Rozliczenie 2026-12-21: pierwszy tydzień prognoz kierunkowych (14 do 20.12)
+Źródło: świece D1 TradingView zapisane w `dane/*_1D_2026-12-13_20.json`, skrypt `rozlicz.py`.
+
+| Aktywo | Szansa wzrostu (model) | Cena odn. | Zamknięcie 20.12 | Wynik | Brier model | Brier baza |
+|---|---|---|---|---|---|---|
+| BTC | 51,2% | 47 600,1 | 46 444,3 | spadek | 0,2617 | 0,2559 |
+| ETH | 46,0% | 1 469,9 | 1 541,52 | wzrost | 0,2921 | 0,2628 |
+| SOL | 44,4% | 57,48 | 59,5 | wzrost | 0,3087 | 0,2729 |
+| ZEC | 48,9% | 721,85 | 667,38 | spadek | 0,2391 | 0,2444 |
+| LINK | 46,6% | 7,209 | 7,863 | wzrost | 0,2848 | 0,2890 |
+| UNI | 44,3% | 3,963 | 4,417 | wzrost | 0,3098 | 0,2803 |
+| BAT | 63,8% | 0,05705 | 0,06355 | wzrost | 0,1313 | 0,2798 |
+| **Średnio** | | | | 5 z 7 w górę | **0,2611** | **0,2693** |
+
+Rzut monetą: 0,2500.
+
+- [FAKT] Model był lepszy od stopy bazowej (0,2611 wobec 0,2693), ale gorszy od rzutu monetą (0,2500).
+- [FAKT] Całą przewagę nad bazą dała jedna prognoza BAT (63,8%, trafiona). Bez BAT model byłby gorszy od bazy.
+- [FAKT] Kierunek 6 z 7 aktywów był taki sam w środku tygodnia (wszystkie w dół do 15.12), a potem prawie wszystkie odbiły. To jedna wspólna fala rynku, czyli w praktyce jedna obserwacja.
+- [INTERPRETACJA] Jeden tydzień nic nie rozstrzyga. Nie zmieniam modelu.
+- [HIPOTEZA] Stan „RSI < 30 i głęboko pod EMA200” (BAT) daje odbicie częściej niż przeciętnie: 1 trafienie z 1. Sprawdzam dalej.
+- Licznik: rozliczone prognozy 14 (7 decyzji z 3.12 i 7 kierunkowych), do 30 brakuje 16. Tygodnie prognoz kierunkowych: 1 z wymaganych 8.
+
+## Nowe prognozy kierunkowe na 21 do 27.12 (model baza7.pine, bez ręcznych poprawek)
+Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesienia: zamknięcie D1 z 20.12.
+
+| Aktywo | Cena odn. | Szansa wzrostu 7d | n stanu | Baza | Stan | RSI D1 |
+|---|---|---|---|---|---|---|
+| BTC | 46 444,3 | 50,4% | 349 | 50,4% | pod EMA200, RSI 30-45 | 36,5 |
+| ETH | 1 541,52 | 50,4% | 411 | 48,7% | pod EMA200, RSI > 45 | 48,6 |
+| SOL | 59,5 | 44,5% | 447 | 47,7% | pod EMA200, RSI 30-45 | 42,4 |
+| ZEC* | 667,38 | 48,6% | 1008 | 49,3% | pod EMA200, RSI 30-45 | 40,3 |
+| LINK | 7,863 | 45,7% | 565 | 46,3% | pod EMA200, RSI > 45 | 47,7 |
+| UNI | 4,417 | 50,0% | 536 | 47,1% | pod EMA200, RSI > 45 | 51,0 |
+| BAT | 0,06355 | 43,6% | 624 | 47,2% | pod EMA200, RSI 30-45 | 42,9 |
+
+- [FAKT] Wszystkie nadal pod EMA200 i w shorcie Turtle. Szanse 44 do 50%: brak przewagi kierunkowej, brak trade'u.
+- Kalendarz USA: 23.12 13:30 UTC PCE bazowe, PKB, zamówienia dóbr trwałych.

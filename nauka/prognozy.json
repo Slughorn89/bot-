@@ -192,5 +192,152 @@
    "wyjscie_short20": 0.08239
   },
   "dane": "dane/BAT_1D_2026-12-13_20.json"
+ },
+ {
+  "id": "2026-12-21-BTC-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "BTC",
+  "symbol": "BYBIT:BTCUSDT",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 46444.3,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.5043,
+  "p_baza": 0.5039,
+  "model": "baza7.pine: pod EMA200, RSI 30-45, n=349 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 36.5,
+   "dyst_ema200_pct": -32.9,
+   "turtle": "short aktywny",
+   "dolek55": 40850,
+   "wyjscie_short20": 61509.1
+  },
+  "dane": "dane/BTC_1D_2026-12-20_27.json"
+ },
+ {
+  "id": "2026-12-21-ETH-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "ETH",
+  "symbol": "BYBIT:ETHUSDT",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 1541.52,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.5036,
+  "p_baza": 0.4871,
+  "model": "baza7.pine: pod EMA200, RSI > 45, n=411 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 48.6,
+   "dyst_ema200_pct": -25.7,
+   "turtle": "short aktywny",
+   "dolek55": 1243.01,
+   "wyjscie_short20": 1726.02
+  },
+  "dane": "dane/ETH_1D_2026-12-20_27.json"
+ },
+ {
+  "id": "2026-12-21-SOL-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "SOL",
+  "symbol": "BYBIT:SOLUSDT",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 59.5,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.4452,
+  "p_baza": 0.4774,
+  "model": "baza7.pine: pod EMA200, RSI 30-45, n=447 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 42.4,
+   "dyst_ema200_pct": -31.6,
+   "turtle": "short aktywny",
+   "dolek55": 51.99,
+   "wyjscie_short20": 74.25
+  },
+  "dane": "dane/SOL_1D_2026-12-20_27.json"
+ },
+ {
+  "id": "2026-12-21-ZEC-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "ZEC",
+  "symbol": "CRYPTO:ZECUSD",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 667.38,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.4861,
+  "p_baza": 0.4934,
+  "model": "baza7.pine: pod EMA200, RSI 30-45, n=1008 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 40.3,
+   "dyst_ema200_pct": -20.6,
+   "turtle": "short aktywny",
+   "dolek55": 593.52,
+   "wyjscie_short20": 980.77
+  },
+  "dane": "dane/ZEC_1D_2026-12-20_27.json"
+ },
+ {
+  "id": "2026-12-21-LINK-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "LINK",
+  "symbol": "BYBIT:LINKUSDT",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 7.863,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.4566,
+  "p_baza": 0.4628,
+  "model": "baza7.pine: pod EMA200, RSI > 45, n=565 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 47.7,
+   "dyst_ema200_pct": -22.2,
+   "turtle": "short aktywny",
+   "dolek55": 6.714,
+   "wyjscie_short20": 9.459
+  },
+  "dane": "dane/LINK_1D_2026-12-20_27.json"
+ },
+ {
+  "id": "2026-12-21-UNI-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "UNI",
+  "symbol": "BYBIT:UNIUSDT",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 4.417,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.5,
+  "p_baza": 0.471,
+  "model": "baza7.pine: pod EMA200, RSI > 45, n=536 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 51.0,
+   "dyst_ema200_pct": -17.2,
+   "turtle": "short aktywny",
+   "dolek55": 3.375,
+   "wyjscie_short20": 5.021
+  },
+  "dane": "dane/UNI_1D_2026-12-20_27.json"
+ },
+ {
+  "id": "2026-12-21-BAT-kierunek7d",
+  "typ": "kierunek",
+  "aktywo": "BAT",
+  "symbol": "BYBIT:BATUSDT",
+  "opublikowano": "2026-12-21T07:00:00Z",
+  "odniesienie": "zamkniecie D1 2026-12-20",
+  "cena_odniesienia": 0.06355,
+  "rozstrzygniecie": "2026-12-27T00:00:00Z",
+  "p_wzrost": 0.4359,
+  "p_baza": 0.4721,
+  "model": "baza7.pine: pod EMA200, RSI 30-45, n=624 (okna nakładające się)",
+  "kontekst": {
+   "rsi_d1": 42.9,
+   "dyst_ema200_pct": -34.9,
+   "turtle": "short aktywny",
+   "dolek55": 0.05374,
+   "wyjscie_short20": 0.0772
+  },
+  "dane": "dane/BAT_1D_2026-12-20_27.json"
  }
 ]
