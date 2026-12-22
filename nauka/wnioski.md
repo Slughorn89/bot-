@@ -73,6 +73,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-19 ok. 06:51 | 47 080,1 | 1 566,08 | 60,14 | 683,3 | 7,984 | 4,435 | 0,06904 |
 | 2026-12-20 ok. 06:51 | 46 586,1 | 1 549,1 | 59,51 | 671,48 | 7,866 | 4,466 | 0,0663 |
 | 2026-12-21 ok. 06:51 | 45 854,5 | 1 519,49 | 59,23 | 651,21 | 7,848 | 4,445 | 0,0628 |
+| 2026-12-22 ok. 06:52 | 44 733,3 | 1 452,42 | 56,7 | 603,39 | 7,499 | 4,18 | 0,0598 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -207,3 +208,12 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesi
 
 - [FAKT] Wszystkie nadal pod EMA200 i w shorcie Turtle. Szanse 44 do 50%: brak przewagi kierunkowej, brak trade'u.
 - Kalendarz USA: 23.12 13:30 UTC PCE bazowe, PKB, zamówienia dóbr trwałych.
+
+## Rozliczenie poranne 2026-12-22 (zadanie zaplanowane, 06:52 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. Prognozy na 21 do 27.12 czekają na świecę D1 z 27.12 (zamknięcie 28.12 00:00 UTC). Rozliczone prognozy: 14, do 30 brakuje 16. Tygodnie: 1 z 8.
+- [FAKT] Zmiana w 24h (skrypt): BTC −2,45%, ETH −4,41%, SOL −4,27%, ZEC −7,34%, LINK −4,45%, UNI −5,96%, BAT −4,78%.
+- [FAKT] Podgląd wobec ceny odniesienia (06:52 UTC, świeca w trakcie): BTC −3,68%, ETH −5,78%, SOL −4,71%, ZEC −9,59%, LINK −4,63%, UNI −5,37%, BAT −5,90%. Wszystkie 7 pod ceną odniesienia.
+- [FAKT] RSI D1 (świeca w trakcie): BTC 33,2, ETH 41,8, SOL 37,6, ZEC 35,3, LINK 42,1, UNI 45,8, BAT 38,8.
+- [FAKT] Testy bota: `pytest tests` 40/40. Pełne `pytest` w katalogu głównym pada na zbieraniu `typer/tests` (brak modułu scipy); to osobny projekt w repo, nie dotyczy prognoz krypto.
+- [INTERPRETACJA] Znów jedna wspólna fala rynku: wszystkie aktywa spadają razem. Do rozstrzygnięcia zostało 6 dni, więc podgląd nic nie przesądza.
+- [HIPOTEZA] Brak nowych.
