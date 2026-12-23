@@ -74,6 +74,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-20 ok. 06:51 | 46 586,1 | 1 549,1 | 59,51 | 671,48 | 7,866 | 4,466 | 0,0663 |
 | 2026-12-21 ok. 06:51 | 45 854,5 | 1 519,49 | 59,23 | 651,21 | 7,848 | 4,445 | 0,0628 |
 | 2026-12-22 ok. 06:52 | 44 733,3 | 1 452,42 | 56,7 | 603,39 | 7,499 | 4,18 | 0,0598 |
+| 2026-12-23 ok. 06:51 | 47 218,2 | 1 523,36 | 58,59 | 711,54 | 7,684 | 4,227 | 0,06172 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -216,4 +217,13 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesi
 - [FAKT] RSI D1 (świeca w trakcie): BTC 33,2, ETH 41,8, SOL 37,6, ZEC 35,3, LINK 42,1, UNI 45,8, BAT 38,8.
 - [FAKT] Testy bota: `pytest tests` 40/40. Pełne `pytest` w katalogu głównym pada na zbieraniu `typer/tests` (brak modułu scipy); to osobny projekt w repo, nie dotyczy prognoz krypto.
 - [INTERPRETACJA] Znów jedna wspólna fala rynku: wszystkie aktywa spadają razem. Do rozstrzygnięcia zostało 6 dni, więc podgląd nic nie przesądza.
+- [HIPOTEZA] Brak nowych.
+
+## Rozliczenie poranne 2026-12-23 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. 7 prognoz na 21 do 27.12 czeka na świecę D1 z 27.12. Rozliczone prognozy: 14, do 30 brakuje 16. Tygodnie: 1 z 8.
+- [FAKT] Zmiana w 24h (skrypt): BTC +5,55%, ETH +4,88%, SOL +3,33%, ZEC +17,92%, LINK +2,47%, UNI +1,12%, BAT +3,21%.
+- [FAKT] Podgląd wobec ceny odniesienia (06:51 UTC, świeca w trakcie): BTC +1,67%, ETH −1,18%, SOL −1,53%, ZEC +6,62%, LINK −2,28%, UNI −4,30%, BAT −2,88%.
+- [FAKT] RSI D1 (świeca w trakcie): BTC 41,6, ETH 47,7, SOL 42,2, ZEC 47,2, LINK 45,3, UNI 46,8, BAT 41,9.
+- [FAKT] Testy bota: `pytest tests` 40/40. Dziś 13:30 UTC dane z USA (PCE bazowe, PKB, zamówienia dóbr trwałych).
+- [INTERPRETACJA] Wczorajszy spadek odrobiony w jeden dzień, ZEC najmocniej. Przy takiej zmienności podgląd na 4 dni przed rozstrzygnięciem jest szumem.
 - [HIPOTEZA] Brak nowych.
