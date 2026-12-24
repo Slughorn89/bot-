@@ -75,6 +75,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-21 ok. 06:51 | 45 854,5 | 1 519,49 | 59,23 | 651,21 | 7,848 | 4,445 | 0,0628 |
 | 2026-12-22 ok. 06:52 | 44 733,3 | 1 452,42 | 56,7 | 603,39 | 7,499 | 4,18 | 0,0598 |
 | 2026-12-23 ok. 06:51 | 47 218,2 | 1 523,36 | 58,59 | 711,54 | 7,684 | 4,227 | 0,06172 |
+| 2026-12-24 ok. 06:51 | 47 646,2 | 1 541,48 | 59,5 | 720,13 | 7,761 | 4,424 | 0,06266 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -226,4 +227,13 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesi
 - [FAKT] RSI D1 (świeca w trakcie): BTC 41,6, ETH 47,7, SOL 42,2, ZEC 47,2, LINK 45,3, UNI 46,8, BAT 41,9.
 - [FAKT] Testy bota: `pytest tests` 40/40. Dziś 13:30 UTC dane z USA (PCE bazowe, PKB, zamówienia dóbr trwałych).
 - [INTERPRETACJA] Wczorajszy spadek odrobiony w jeden dzień, ZEC najmocniej. Przy takiej zmienności podgląd na 4 dni przed rozstrzygnięciem jest szumem.
+- [HIPOTEZA] Brak nowych.
+
+## Rozliczenie poranne 2026-12-24 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. 7 prognoz na 21 do 27.12 czeka na świecę D1 z 27.12. Rozliczone prognozy: 14, do 30 brakuje 16. Tygodnie: 1 z 8.
+- [FAKT] Zmiana w 24h (skrypt): BTC +0,91%, ETH +1,19%, SOL +1,55%, ZEC +1,21%, LINK +1,00%, UNI +4,66%, BAT +1,52%.
+- [FAKT] Podgląd wobec ceny odniesienia (06:51 UTC, świeca w trakcie): BTC +2,59%, ETH −0,00% (1 541,48 wobec 1 541,52), SOL 0,00% (59,5 wobec 59,5), ZEC +7,90%, LINK −1,30%, UNI +0,16%, BAT −1,40%.
+- [FAKT] RSI D1 (świeca w trakcie): BTC 43,1, ETH 49,3, SOL 44,0, ZEC 47,9, LINK 46,7, UNI 51,4, BAT 43,2.
+- [FAKT] Testy bota: `pytest tests` 40/40.
+- [INTERPRETACJA] ETH, SOL i UNI stoją praktycznie na cenie odniesienia, więc ich wynik rozstrzygnie się na ostatnich świecach. Okres świąteczny zwykle oznacza mniejszą płynność; to wiedza ogólna, nie zmierzona tutaj.
 - [HIPOTEZA] Brak nowych.
