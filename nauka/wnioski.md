@@ -76,6 +76,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-22 ok. 06:52 | 44 733,3 | 1 452,42 | 56,7 | 603,39 | 7,499 | 4,18 | 0,0598 |
 | 2026-12-23 ok. 06:51 | 47 218,2 | 1 523,36 | 58,59 | 711,54 | 7,684 | 4,227 | 0,06172 |
 | 2026-12-24 ok. 06:51 | 47 646,2 | 1 541,48 | 59,5 | 720,13 | 7,761 | 4,424 | 0,06266 |
+| 2026-12-25 ok. 06:51 | 49 700,3 | 1 572,84 | 61,66 | 811,11 | 7,924 | 4,492 | 0,06697 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -237,3 +238,12 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesi
 - [FAKT] Testy bota: `pytest tests` 40/40.
 - [INTERPRETACJA] ETH, SOL i UNI stoją praktycznie na cenie odniesienia, więc ich wynik rozstrzygnie się na ostatnich świecach. Okres świąteczny zwykle oznacza mniejszą płynność; to wiedza ogólna, nie zmierzona tutaj.
 - [HIPOTEZA] Brak nowych.
+
+## Rozliczenie poranne 2026-12-25 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. 7 prognoz na 21 do 27.12 czeka na świecę D1 z 27.12. Rozliczone prognozy: 14, do 30 brakuje 16. Tygodnie: 1 z 8.
+- [FAKT] Zmiana w 24h (skrypt): BTC +4,31%, ETH +2,03%, SOL +3,63%, ZEC +12,63%, LINK +2,10%, UNI +1,54%, BAT +6,88%.
+- [FAKT] Podgląd wobec ceny odniesienia (06:51 UTC, świeca w trakcie): BTC +7,01%, ETH +2,03%, SOL +3,63%, ZEC +21,54%, LINK +0,78%, UNI +1,70%, BAT +5,38%. Wszystkie 7 nad ceną odniesienia.
+- [FAKT] RSI D1 (świeca w trakcie): BTC 48,6, ETH 51,9, SOL 48,9, ZEC 54,5, LINK 49,6, UNI 53,1, BAT 49,8.
+- [FAKT] Testy bota: `pytest tests` 40/40.
+- [INTERPRETACJA] Gdyby tak zostało do 27.12, wszystkie 7 skończyłoby wzrostem, a model dawał 44 do 50%. To byłby gorszy wynik od rzutu monetą w tym tygodniu. Jedna wspólna fala rynku nadal oznacza w praktyce jedną obserwację; do rozstrzygnięcia 3 dni.
+- [HIPOTEZA] Brak nowych. Do sprawdzenia po 8 tygodniach: czy model w stanie „pod EMA200” systematycznie zaniża szansę wzrostu (w obu tygodniach większość aktywów poszła w górę).
