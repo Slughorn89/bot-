@@ -77,6 +77,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-23 ok. 06:51 | 47 218,2 | 1 523,36 | 58,59 | 711,54 | 7,684 | 4,227 | 0,06172 |
 | 2026-12-24 ok. 06:51 | 47 646,2 | 1 541,48 | 59,5 | 720,13 | 7,761 | 4,424 | 0,06266 |
 | 2026-12-25 ok. 06:51 | 49 700,3 | 1 572,84 | 61,66 | 811,11 | 7,924 | 4,492 | 0,06697 |
+| 2026-12-26 ok. 06:51 | 48 928,6 | 1 557,63 | 59,8 | 796,03 | 7,786 | 4,401 | 0,06867 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -247,3 +248,12 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesi
 - [FAKT] Testy bota: `pytest tests` 40/40.
 - [INTERPRETACJA] Gdyby tak zostało do 27.12, wszystkie 7 skończyłoby wzrostem, a model dawał 44 do 50%. To byłby gorszy wynik od rzutu monetą w tym tygodniu. Jedna wspólna fala rynku nadal oznacza w praktyce jedną obserwację; do rozstrzygnięcia 3 dni.
 - [HIPOTEZA] Brak nowych. Do sprawdzenia po 8 tygodniach: czy model w stanie „pod EMA200” systematycznie zaniża szansę wzrostu (w obu tygodniach większość aktywów poszła w górę).
+
+## Rozliczenie poranne 2026-12-26 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. 7 prognoz na 21 do 27.12 czeka na świecę D1 z 27.12 (zamknięcie 28.12 00:00 UTC). Rozliczone prognozy: 14, do 30 brakuje 16. Tygodnie: 1 z 8.
+- [FAKT] Zmiana w 24h (skrypt): BTC −1,55%, ETH −0,97%, SOL −3,02%, ZEC −1,86%, LINK −1,74%, UNI −2,03%, BAT +2,54%.
+- [FAKT] Podgląd wobec ceny odniesienia (06:51 UTC, świeca w trakcie): BTC +5,35%, ETH +1,05%, SOL +0,50%, ZEC +19,28%, LINK −0,98%, UNI −0,36%, BAT +8,06%.
+- [FAKT] RSI D1 (świeca w trakcie): BTC 46,7, ETH 50,3, SOL 45,0, ZEC 53,2, LINK 47,1, UNI 50,6, BAT 51,7.
+- [FAKT] Testy bota: `pytest tests` 40/40.
+- [INTERPRETACJA] SOL, LINK i UNI są w granicach 1% od ceny odniesienia, więc ich wynik może się jeszcze odwrócić. Jutro ostatni dzień tygodnia, w poniedziałek rozliczenie i prognozy na 3. tydzień.
+- [HIPOTEZA] Brak nowych.
