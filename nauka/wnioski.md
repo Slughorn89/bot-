@@ -79,6 +79,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-25 ok. 06:51 | 49 700,3 | 1 572,84 | 61,66 | 811,11 | 7,924 | 4,492 | 0,06697 |
 | 2026-12-26 ok. 06:51 | 48 928,6 | 1 557,63 | 59,8 | 796,03 | 7,786 | 4,401 | 0,06867 |
 | 2026-12-27 ok. 06:51 | 49 329,8 | 1 582,17 | 60,09 | 808,9 | 7,808 | 4,568 | 0,07 |
+| 2026-12-28 ok. 06:53 | 48 338,9 | 1 548,72 | 58,97 | 777,32 | 7,562 | 4,451 | 0,06443 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -267,3 +268,47 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 27.12 (28.12 00:00 UTC). Cena odniesi
 - [FAKT] Testy bota: `pytest tests` 40/40.
 - [INTERPRETACJA] Wynik rozstrzyga zamknięcie dzisiejszej świecy, nie ten podgląd. SOL i LINK są w granicach 1% od ceny odniesienia.
 - [HIPOTEZA] Brak nowych.
+
+## Rozliczenie 2026-12-28: drugi tydzień prognoz kierunkowych (21 do 27.12)
+Źródło: świece D1 TradingView zapisane w `dane/*_1D_2026-12-20_27.json`, skrypt `rozlicz.py`.
+
+| Aktywo | Szansa wzrostu (model) | Cena odn. | Zamknięcie 27.12 | Zmiana | Wynik | Brier model | Brier baza |
+|---|---|---|---|---|---|---|---|
+| BTC | 50,4% | 46 444,3 | 49 274,7 | +6,09% | wzrost | 0,2457 | 0,2461 |
+| ETH | 50,4% | 1 541,52 | 1 578,73 | +2,41% | wzrost | 0,2464 | 0,2631 |
+| SOL | 44,5% | 59,5 | 59,79 | +0,49% | wzrost | 0,3078 | 0,2731 |
+| ZEC | 48,6% | 667,38 | 794,93 | +19,11% | wzrost | 0,2641 | 0,2566 |
+| LINK | 45,7% | 7,863 | 7,701 | −2,06% | spadek | 0,2085 | 0,2142 |
+| UNI | 50,0% | 4,417 | 4,55 | +3,01% | wzrost | 0,2500 | 0,2798 |
+| BAT | 43,6% | 0,06355 | 0,06644 | +4,55% | wzrost | 0,3182 | 0,2787 |
+| **Średnio** | | | | | 6 z 7 w górę | **0,2630** | **0,2588** |
+
+Rzut monetą: 0,2500. Narastająco (14 prognoz, 2 tygodnie): model 0,2620, baza 0,2641, moneta 0,2500.
+
+- [FAKT] W tym tygodniu model był gorszy i od stopy bazowej (0,2630 wobec 0,2588), i od rzutu monetą (0,2500).
+- [FAKT] Narastająco model jest minimalnie lepszy od bazy (0,2620 wobec 0,2641), ale gorszy od monety. Różnice są w trzecim miejscu po przecinku.
+- [FAKT] W dwóch tygodniach 11 z 14 prognoz skończyło się wzrostem, a średnia szansa wzrostu w modelu wynosiła 48,5%.
+- [FAKT] Hipoteza BAT (RSI < 30 głęboko pod EMA200) nie dostała nowego przypadku: w tym tygodniu żadne aktywo nie miało RSI < 30.
+- [INTERPRETACJA] To nadal 2 wspólne fale rynku, czyli w praktyce 2 obserwacje. Za mało, żeby cokolwiek zmieniać. Model nie zmieniony.
+- [HIPOTEZA] Model w stanie „pod EMA200” zaniża szansę wzrostu w okresach odbicia (11 z 14 w górę przy średniej 48,5%). Sprawdzę po 8 tygodniach; jeśli się potwierdzi, kandydat na poprawkę to dodanie warunku nachylenia EMA200 lub zmiany z ostatnich 7 dni do stanu, przetestowane z podziałem IS/OOS ustalonym przed testem.
+- Licznik: rozliczone prognozy 21 (7 decyzji z 3.12 i 14 kierunkowych), do 30 brakuje 9. Tygodnie prognoz kierunkowych: 2 z wymaganych 8.
+
+## Nowe prognozy kierunkowe na 28.12 do 3.01 (model baza7.pine, bez ręcznych poprawek)
+Rozstrzygnięcie: zamknięcie świecy D1 z 3.01 (4.01 00:00 UTC). Cena odniesienia: zamknięcie D1 z 27.12. Opublikowano 2026-12-28 06:53 UTC.
+
+| Aktywo | Cena odn. | Szansa wzrostu 7d | n stanu | Baza | Stan | RSI D1 | Turtle |
+|---|---|---|---|---|---|---|---|
+| BTC | 49 274,7 | 51,0% | 363 | 50,5% | pod EMA200, RSI > 45 | 47,5 | short |
+| ETH | 1 578,73 | 50,7% | 414 | 48,9% | pod EMA200, RSI > 45 | 52,3 | short |
+| SOL | 59,79 | 44,8% | 451 | 47,9% | pod EMA200, RSI 30-45 | 44,9 | short |
+| ZEC* | 794,93 | 50,1% | 820 | 49,4% | pod EMA200, RSI > 45 | 53,1 | short |
+| LINK | 7,701 | 45,6% | 568 | 46,4% | pod EMA200, RSI > 45 | 45,5 | short |
+| UNI | 4,55 | 50,1% | 539 | 47,3% | pod EMA200, RSI > 45 | 54,6 | short |
+| BAT | 0,06644 | 50,9% | 566 | 47,4% | pod EMA200, RSI > 45 | 48,8 | brak pozycji |
+
+\* ZEC: CRYPTO:ZECUSD (cena zagregowana).
+
+- [FAKT] Wszystkie nadal pod EMA200. BAT wyszedł z shortu Turtle (zamknięcie powyżej 20-dniowego szczytu), pozostałe 6 w shorcie. ZEC jest tylko 4,8% pod EMA200.
+- [FAKT] Szanse 44,8 do 51,0%: brak przewagi kierunkowej, brak trade'u.
+- [FAKT] Zmiana w 24h do 06:53 UTC (skrypt): BTC −2,01%, ETH −2,11%, SOL −1,86%, ZEC −3,90%, LINK −3,15%, UNI −2,56%, BAT −7,96%.
+- [FAKT] Testy bota: `pytest tests` 40/40.
