@@ -80,6 +80,7 @@ Odsetek rynków syntetycznych, na których choć jedna (pasująca) strategia prz
 | 2026-12-26 ok. 06:51 | 48 928,6 | 1 557,63 | 59,8 | 796,03 | 7,786 | 4,401 | 0,06867 |
 | 2026-12-27 ok. 06:51 | 49 329,8 | 1 582,17 | 60,09 | 808,9 | 7,808 | 4,568 | 0,07 |
 | 2026-12-28 ok. 06:53 | 48 338,9 | 1 548,72 | 58,97 | 777,32 | 7,562 | 4,451 | 0,06443 |
+| 2026-12-29 ok. 06:51 | 48 994,4 | 1 574,2 | 60,14 | 823,9 | 7,665 | 4,708 | 0,06304 |
 
 ## Rozliczenie 2026-12-10
 - [FAKT] Brak aktywnych prognoz: obie z 3.12 wygasły 8.12 i są rozliczone (wynik 0 R). Rozliczone prognozy kierunkowe: 7, do progu kalibracji brakuje 23.
@@ -312,3 +313,12 @@ Rozstrzygnięcie: zamknięcie świecy D1 z 3.01 (4.01 00:00 UTC). Cena odniesien
 - [FAKT] Szanse 44,8 do 51,0%: brak przewagi kierunkowej, brak trade'u.
 - [FAKT] Zmiana w 24h do 06:53 UTC (skrypt): BTC −2,01%, ETH −2,11%, SOL −1,86%, ZEC −3,90%, LINK −3,15%, UNI −2,56%, BAT −7,96%.
 - [FAKT] Testy bota: `pytest tests` 40/40.
+
+## Rozliczenie poranne 2026-12-29 (zadanie zaplanowane, 06:51 UTC)
+- [FAKT] Rozliczone: nic nowego, wynik 0 R. 7 prognoz na 28.12 do 3.01 czeka na świecę D1 z 3.01 (zamknięcie 4.01 00:00 UTC). Rozliczone prognozy: 21, do 30 brakuje 9. Tygodnie: 2 z 8.
+- [FAKT] Zmiana w 24h (skrypt): BTC +1,36%, ETH +1,65%, SOL +1,98%, ZEC +5,99%, LINK +1,36%, UNI +5,77%, BAT −2,16%.
+- [FAKT] Podgląd wobec ceny odniesienia (06:51 UTC, świeca w trakcie): BTC −0,57%, ETH −0,29%, SOL +0,59%, ZEC +3,64%, LINK −0,47%, UNI +3,47%, BAT −5,12%.
+- [FAKT] RSI D1 (świeca w trakcie): BTC 46,7, ETH 51,8, SOL 45,8, ZEC 55,4, LINK 45,2, UNI 58,9, BAT 44,8.
+- [FAKT] Testy bota: `pytest tests` 40/40.
+- [INTERPRETACJA] Pierwszy dzień tygodnia, podgląd to szum. BTC, ETH, SOL i LINK są w granicach 0,6% od ceny odniesienia.
+- [HIPOTEZA] Brak nowych.
