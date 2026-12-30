@@ -8,6 +8,7 @@
   python cli.py ingest NAZWA [--param k=v]      adapter -> rekordy z available_at -> baza
   python cli.py budget                          zuzycie limitow API i szacunek kredytow
   python cli.py xg [--days 7]                   prawdziwe xG ostatnich meczow z TheStatsAPI (dla op-v1-xg)
+  python cli.py history restore|export          trwala historia typow w repo (history/, bez kursow i kluczy)
   python cli.py predict  [--as-of ...]          predykcje (niezmienialne) + zaklady papierowe
   python cli.py settle   [--as-of ...]          wyniki, rozliczenie, dziennik bledow
   python cli.py learn                           przeglad tygodniowy (evaluate.py od daty wdrozenia)
@@ -99,6 +100,12 @@ def cmd_xg(a):
     from typer.pipeline.daily import refresh_real_xg
     for r in refresh_real_xg(a.days):
         print(r)
+
+
+def cmd_history(a):
+    """Trwala historia typow w repo (history/): restore do pustej bazy, export po cyklu."""
+    from typer.store import history
+    print(f"historia {a.action}:", getattr(history, a.action)(_engine()))
 
 
 def cmd_predict(a):
@@ -346,6 +353,8 @@ def main(argv=None):
     p = sub.add_parser("ingest", help="pobierz przez adapter i zapisz rekordy (z available_at)")
     p.add_argument("name")
     p.add_argument("--param", action="append", help='parametr adaptera, np. --param tour=m --param \'kinds=["matches"]\'')
+    p = sub.add_parser("history", help="historia typow w repo: restore (pusta baza) / export")
+    p.add_argument("action", choices=["restore", "export"])
     p = sub.add_parser("xg", help="prawdziwe xG ostatnich meczow (TheStatsAPI)")
     p.add_argument("--days", type=int, default=7)
     p = sub.add_parser("budget", help="zuzycie i szacunek budzetu zapytan API")

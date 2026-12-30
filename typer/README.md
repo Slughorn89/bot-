@@ -332,6 +332,13 @@ dociąga `settle` na żywo (ostatnie 7 dni, tylko gdy któryś wariant ma `real_
 `python cli.py xg [--days 7]`; to ok. 1 zapytanie na mecz. Bez klucza albo budżetu idzie alert, a silnik wraca
 do przybliżenia ze strzałów.
 
+### Historia typów (`history/`)
+
+Dysk kontenera znika przy jego wymianie, więc `run_daily.sh` po każdym cyklu zapisuje typy, zakłady papierowe, CLV
+i rejestr modeli do `history/` i wypycha je na bieżącą gałąź. Na początku cyklu pusta baza odtwarza się z tych
+plików (`python cli.py history restore`). Repozytorium jest publiczne: nie ma tam kluczy ani kursów z API
+(`odds_taken`). Eksport odmawia nadpisania, gdy w plikach są wiersze, których baza nie ma.
+
 ### Telegram (raport dzienny)
 
 `python cli.py report --send` wysyła raport bezpośrednio przez Telegram Bot API: typy z przewagą powyżej progu
