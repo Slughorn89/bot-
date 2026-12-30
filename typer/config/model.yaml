@@ -1,13 +1,16 @@
 # Model produkcyjny (champion). Parametry ocen online ze strojenia na walidacji 2018-07..2025-06
 # (python cli.py tune), J = 1.67541 (start 1.68354). Szczegoly: experiments.md.
-version: op-v1
+# Champion od 2026-12-30: op-v1-xg (decyzja uzytkownika, experiments.md wpis 40).
+version: op-v1-xg
+real_xg: true               # prawdziwe xG (features/real_xg.py); brak = przyblizenie ze strzalow
+champion_online_poisson: {w_xg: 0.4}   # nadpisuje online_poisson tylko dla championa (baza wspolna dla cieni)
 layers: online+blend+cal    # zestaw warstw z pipeline/backtest.py LAYER_SETS (wybor: experiments.md, wpisy 4-9)
 value_threshold: 0.05       # minimalna przewaga p*kurs-1
 kelly_fraction: 0.25
 tax_rate: 0.0               # w Polsce u legalnego bukmachera: 0.12
 bet_markets: ["1X2", "OU2.5"]
 # Challengerzy typuja w cieniu (role=challenger) na tych samych meczach, bez zakladow.
-# Awans: >= 300 wspolnych zdarzen, CI90 roznicy log loss (sparowany bootstrap) < 0, bramki OK.
+# Awans: >= 300 wspolnych MECZOW (rynki jednego meczu to jedno zdarzenie), CI90 roznicy log loss (sparowany bootstrap) < 0, bramki OK.
 challengers:
   - version: op-v1-nocal
     layers: online+blend
@@ -21,13 +24,10 @@ challengers:
       MODUL 6 2026-11-05: marza Shina/potegowa w blendzie, kalibracja per rynek i liga wybrana po ECE
       (calibration_m6). Walidacja: J -0.00072 (CI95 -0.00145..+0.00001) vs champion, ECE 1X2 0.0091 vs 0.0099;
       holdout (drugie spojrzenie): +0.00016 (CI95 -0.00136..+0.00176). Tylko test w cieniu.
-  - version: op-v1-xg
+  - version: op-v1            # poprzedni champion: xG tylko przyblizone ze strzalow, w_xg 0.2
     layers: online+blend+cal
-    real_xg: true               # xG z kopii TheStatsAPI (features/real_xg.py); brak = przyblizenie ze strzalow
-    online_poisson: {w_xg: 0.4}
     changes: >-
-      2026-11-06 (wpisy 32-33): prawdziwe xG zamiast przyblizenia ze strzalow, w_xg 0.4. Poza E0 (czysty
-      test wagi, 3146 meczow): J -0.0028 (CI95 -0.0044..-0.0012); holdout E0 -0.0032 (n.s., 400 meczow).
+      2026-12-30: byly champion, zastapiony przez op-v1-xg (wpis 40). Zostaje w cieniu jako punkt odniesienia.
 online_poisson:
   lr_team: 0.014336
   lr_home: 0.0026667

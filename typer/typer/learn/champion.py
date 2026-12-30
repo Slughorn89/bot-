@@ -31,9 +31,11 @@ def compare(settled: pd.DataFrame, champion: str, challenger: str, market: str |
     a = s[s["model_version"] == champion].set_index(["event_id", "market"])["log_loss"]
     b = s[s["model_version"] == challenger].set_index(["event_id", "market"])["log_loss"]
     common = a.index.intersection(b.index)
-    mean, lo, hi = paired_bootstrap(a.loc[common].to_numpy(), b.loc[common].to_numpy())
-    return dict(n=len(common), roznica=mean, ci90=(lo, hi),
-                awans=bool(len(common) >= MIN_EVENTS and hi < 0))
+    # rynki jednego meczu (1X2, O/U, BTTS) sa skorelowane: zdarzeniem jest MECZ, wiec bootstrap losuje mecze
+    pair = pd.DataFrame(dict(a=a.loc[common], b=b.loc[common])).groupby(level="event_id").mean()
+    mean, lo, hi = paired_bootstrap(pair["a"].to_numpy(), pair["b"].to_numpy())
+    return dict(n=len(pair), roznica=mean, ci90=(lo, hi),
+                awans=bool(len(pair) >= MIN_EVENTS and hi < 0))
 
 
 def register(engine: sa.Engine, version: str, role: str, params: dict, changes: str,
@@ -50,10 +52,14 @@ def current(engine: sa.Engine, role: str = "champion") -> dict | None:
     return df.iloc[0].to_dict()
 
 
-def promote(engine: sa.Engine, challenger: str, reference_date: str) -> None:
-    """Challenger -> champion, stary champion -> retired, nowa referencja dryfu = data wdrozenia."""
+def promote(engine: sa.Engine, challenger: str, reference_date: str, old_role: str = "retired") -> None:
+    """Challenger -> champion, stary champion -> old_role ("challenger" = dalej typuje w cieniu),
+    nowa referencja dryfu = data wdrozenia. Config/model.yaml trzeba zmienic razem z tym wywolaniem."""
+    known = db.read_df(engine, "SELECT version FROM model_registry WHERE version = :v", v=challenger)
+    if known.empty:
+        raise ValueError(f"brak wersji {challenger} w model_registry")
     with engine.begin() as c:
         c.execute(db.model_registry.update().where(db.model_registry.c.role == "champion")
-                  .values(role="retired"))
+                  .values(role=old_role))
         c.execute(db.model_registry.update().where(db.model_registry.c.version == challenger)
                   .values(role="champion", drift_reference_date=reference_date))

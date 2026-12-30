@@ -182,7 +182,7 @@ def cmd_learn(a):
         for v in chals["version"] if len(chals) else []:
             c = compare(s, champ["version"], v)
             verdict = "AWANS MOZLIWY" if c["awans"] else "czeka"
-            lines.append(f"{v}: n {c['n']}, roznica log loss {c['roznica']:+.4f}, "
+            lines.append(f"{v}: {c['n']} meczow, roznica log loss {c['roznica']:+.4f}, "
                          f"CI90 {c['ci90'][0]:+.4f}..{c['ci90'][1]:+.4f} -> {verdict}")
     from typer.pipeline import value_shadow
     vs = value_shadow.evaluate(eng)

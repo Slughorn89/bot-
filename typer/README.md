@@ -325,8 +325,8 @@ Pobranie sezonu: `python backtest/statsapi/fetch_season.py E0 24/25`. Eksperymen
 gry w obrębie meczu) i `corner_market.py` (model rożnych kontra zamknięcie Bet365), experiments.md wpisy 29 do 31.
 
 Prawdziwe xG: `typer/features/real_xg.py` dołącza xG z lokalnej kopii do meczów (po nazwach drużyn i dacie).
-xG meczu wchodzi tylko do aktualizacji ocen po meczu, więc nie ma wycieku. Challenger `op-v1-xg` (w_xg 0,4)
-typuje z nim w cieniu: na 5 ligach, na których wagi nie dobierano, J −0,0028 (CI95 −0,0044 do −0,0012),
+xG meczu wchodzi tylko do aktualizacji ocen po meczu, więc nie ma wycieku. Champion od 2026-12-30, `op-v1-xg` (w_xg 0,4; wpis 40),
+typuje z nim na co dzień: na 5 ligach, na których wagi nie dobierano, J −0,0028 (CI95 −0,0044 do −0,0012),
 wpisy 32 i 33. Test: `python backtest/statsapi/xg_real.py [--holdout] [LIGA ...]`. Ograniczenie: xG nowych meczów
 dociąga `settle` na żywo (ostatnie 7 dni, tylko gdy któryś wariant ma `real_xg: true`) albo ręcznie
 `python cli.py xg [--days 7]`; to ok. 1 zapytanie na mecz. Bez klucza albo budżetu idzie alert, a silnik wraca

@@ -62,3 +62,28 @@ def test_challenger_awansuje_tylko_gdy_istotnie_lepszy():
 def test_bootstrap_sparowany():
     m, lo, hi = paired_bootstrap(np.zeros(500), np.full(500, -0.1) + np.random.default_rng(1).normal(0, .01, 500))
     assert lo < m < hi < 0
+
+
+def test_rynki_jednego_meczu_to_jedno_zdarzenie():
+    s = _settled_pair(150, -0.05)
+    s = pd.concat([s.assign(market=m) for m in ("1X2", "OU2.5", "BTTS")])
+    r = compare(s, "champ", "chal")
+    assert r["n"] == 150 and not r["awans"]        # 450 rynkow, ale tylko 150 meczow
+
+
+def test_awans_zamienia_role_i_zostawia_starego_w_cieniu(tmp_engine):
+    from typer.learn.champion import current, promote, register
+    register(tmp_engine, "old", "champion", {}, "", drift_reference_date="2026-12-01")
+    register(tmp_engine, "new", "challenger", {}, "", drift_reference_date="2026-12-01")
+    promote(tmp_engine, "new", "2026-12-30", old_role="challenger")
+    assert current(tmp_engine)["version"] == "new" and current(tmp_engine)["drift_reference_date"] == "2026-12-30"
+    assert current(tmp_engine, "challenger")["version"] == "old"
+
+
+def test_champion_z_configu_ma_prawdziwe_xg():
+    from typer.pipeline import daily
+    v = {x["version"]: x for x in daily.variants()}
+    assert v["op-v1-xg"]["role"] == "champion" and v["op-v1-xg"]["real_xg"]
+    assert daily._params_for(v["op-v1-xg"]).w_xg == 0.4
+    assert v["op-v1"]["role"] == "challenger" and not v["op-v1"]["real_xg"]
+    assert daily._params_for(v["op-v1"]).w_xg == 0.2

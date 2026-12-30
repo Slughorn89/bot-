@@ -284,7 +284,7 @@ def variants() -> list[dict]:
     na tych samych meczach, i nie stawia zakladow (sekcja 9.5)."""
     m = config.model_params()
     out = [dict(version=m.get("version", "op-dev"), layers=m.get("layers", "online+cal"), role="champion",
-                params=None, changes="champion")]
+                params=m.get("champion_online_poisson"), changes="champion", real_xg=bool(m.get("real_xg", False)))]
     for c in m.get("challengers", []) or []:
         out.append(dict(version=c["version"], layers=c.get("layers", out[0]["layers"]), role="challenger",
                         params=c.get("online_poisson"), changes=c.get("changes", ""),
