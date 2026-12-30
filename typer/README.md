@@ -339,6 +339,10 @@ i rejestr modeli do `history/` i wypycha je na bieżącą gałąź. Na początku
 plików (`python cli.py history restore`). Repozytorium jest publiczne: nie ma tam kluczy ani kursów z API
 (`odds_taken`). Eksport odmawia nadpisania, gdy w plikach są wiersze, których baza nie ma.
 
+Klucze (`ODDS_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, opcjonalnie `THESTATSAPI_KEY`) są w zmiennych
+środowiska chmurowego. Plik `.env` jest opcjonalny i ma pierwszeństwo. W nowym kontenerze `run_daily.sh` sam buduje
+`.venv`, odtwarza historię i pobiera dane.
+
 ### Telegram (raport dzienny)
 
 `python cli.py report --send` wysyła raport bezpośrednio przez Telegram Bot API: typy z przewagą powyżej progu
