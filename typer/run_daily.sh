@@ -20,11 +20,19 @@ save_history() {   # tylko katalog history/, na biezaca galaz; [skip ci]: same d
   git commit -q -m "data(typer): historia typow $(date -u +%F) [skip ci]" -- history && git push -q origin HEAD
 }
 need_keys() { for k in ODDS_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do [ -n "${!k}" ] || { echo "BLAD: brak zmiennej $k (ustawienia srodowiska)" | tee -a "$LOG"; return 1; }; done; }
+ensure_venv() {    # znacznik = kopia requirements.txt z ostatniej UDANEJ instalacji; brak lub roznica = instalujemy
+  local ok=.venv/.requirements.ok
+  [ -x $PY ] && cmp -s requirements.txt "$ok" && return 0
+  rm -f "$ok"      # przed pip: przerwana instalacja nie moze zostawic starego znacznika
+  # `show`, nie `--version`: pip urwany w polowie rozpakowania podaje wersje, ale niczego nie zainstaluje
+  $PY -m pip show -q pip >/dev/null 2>&1 || step venv python3 -m venv .venv || return 1
+  step pip $PY -m pip install -q -r requirements.txt && cp requirements.txt "$ok"
+}
 main() {           # cale cialo w funkcji: git pull moze podmienic ten plik w trakcie
 need_keys || exit 2
 [ -z "$DRY" ] && { step pull git pull -q --ff-only origin "$(git branch --show-current)" || fail pull; }
 # nowy kontener: brak srodowiska Pythona -> budujemy; dane pobierze fetch, typy wroca z history/
-[ -x $PY ] || { step venv python3 -m venv .venv && step pip .venv/bin/pip install -q -r requirements.txt; } || { fail venv; exit 1; }
+ensure_venv || { fail venv; exit 1; }
 step history_restore $PY cli.py history restore || { fail history_restore; exit 1; }
 step settle   $PY cli.py settle   || fail settle
 step fetch    $PY cli.py fetch    || { fail fetch; exit 1; }
