@@ -62,8 +62,12 @@ def main():
     log.info(f"  SL/TP    : {cfg.STOP_LOSS_PCT*100:.1f}% / {cfg.TAKE_PROFIT_PCT*100:.1f}%")
     log.info("=" * 60)
 
-    from bot import TradingBot
-    bot = TradingBot(cfg)
+    from bot import StateModeError, TradingBot
+    try:
+        bot = TradingBot(cfg)
+    except StateModeError as e:
+        log.error(e)
+        sys.exit(1)
     bot.run()
 
 

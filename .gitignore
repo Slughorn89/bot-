@@ -39,3 +39,6 @@ scrapecreators-data/
 
 bot_state.json
 bot_state.json.tmp
+bot_state.json.stary
+bot_state.*.json
+bot_state.*.json.tmp

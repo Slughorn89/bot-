@@ -1,3 +1,5 @@
+import json
+import os
 import time
 from datetime import datetime, timezone
 from typing import Optional
@@ -5,7 +7,7 @@ from typing import Optional
 from config import Config
 from exchange import ExchangeClient
 from logger import get_logger
-from risk_manager import RiskManager
+from risk_manager import PAPER_KEY, RiskManager
 from strategy import Signal, get_strategy
 from trade_log import trade_log
 from whales import WhaleWatcher
@@ -15,6 +17,16 @@ log = get_logger("TradingBot")
 TF_SECONDS = {"1m": 60, "3m": 180, "5m": 300, "15m": 900,
               "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
 BALANCE_TOLERANCE = 0.01  # tyle może brakować przez prowizję w walucie bazowej
+
+
+class StateModeError(RuntimeError):
+    """Plik stanu nie pasuje do trybu (LIVE / DRY_RUN) albo nie wiadomo, z którego pochodzi."""
+
+
+def state_path_for(base: str, dry_run: bool) -> str:
+    """bot_state.json -> bot_state.paper.json / bot_state.live.json: tryby nie dzielą pliku."""
+    root, ext = os.path.splitext(base)
+    return f"{root}.{'paper' if dry_run else 'live'}{ext}"
 
 
 class TradingBot:
@@ -44,10 +56,8 @@ class TradingBot:
             take_profit_pct=cfg.TAKE_PROFIT_PCT,
             max_open_trades=cfg.MAX_OPEN_TRADES,
         )
-        self.state_path = cfg.STATE_FILE
-        paper = self.risk.load(self.state_path)  # po restarcie bot pamięta otwartą pozycję
-        if self.dry_run:
-            self.exchange.restore_paper(paper, self.risk.positions)  # ...i saldo papierowe
+        self.state_path = state_path_for(cfg.STATE_FILE, self.dry_run)
+        self._load_state(cfg.STATE_FILE)  # po restarcie bot pamięta otwartą pozycję
 
         self.whales: Optional[WhaleWatcher] = None
         if cfg.WHALE_MODE != "off":
@@ -176,6 +186,41 @@ class TradingBot:
                 self.risk.open_position(self.pair, "long", fill, amount)
             self._save_state()
 
+    def _load_state(self, old_path: str):
+        """Wczytaj stan swojego trybu. `old_path` to wspólny plik starszych wersji: tylko go
+        czytamy, nigdy nie zapisujemy ani nie kasujemy."""
+        use_old = not os.path.exists(self.state_path) and os.path.exists(old_path)
+        if self.dry_run:
+            if use_old:
+                log.warning(f"Pierwszy start z osobnym plikiem DRY_RUN: czytam {old_path}, "
+                            f"zapisywac bede do {self.state_path}")
+            paper = self.risk.load(old_path if use_old else self.state_path)
+            self.exchange.restore_paper(paper, self.risk.positions)
+            return
+
+        path = old_path if use_old else self.state_path
+        if not os.path.exists(path):
+            return
+        with open(path) as f:
+            data = json.load(f)
+        if use_old:
+            if data and PAPER_KEY not in data:
+                paper_path = state_path_for(old_path, True)
+                aside = f"{old_path}.stary" if os.path.exists(paper_path) else paper_path
+                raise StateModeError(
+                    f"Bot LIVE nie wystartowal: {old_path} ma otwarta pozycje ({', '.join(data)}), ale nie "
+                    f"wiadomo, czy prawdziwa, czy papierowa. Nikt teraz nie pilnuje jej stopa. Sprawdz na "
+                    f"gieldzie. Prawdziwa: zmien nazwe pliku na {self.state_path}. "
+                    f"Papierowa: zmien nazwe pliku na {aside}. Potem uruchom bota ponownie.")
+            if data:
+                log.warning(f"{old_path} pochodzi z DRY_RUN; w LIVE go pomijam")
+            return
+        if PAPER_KEY in data:
+            raise StateModeError(
+                f"Bot LIVE nie wystartowal: {path} zawiera stan papierowy (DRY_RUN). Przenies ten plik "
+                f"gdzie indziej, a jesli masz prawdziwa pozycje, przywroc jej wlasciwy plik stanu.")
+        self.risk.load(path)
+
     def _save_state(self):
         try:
             paper = self.exchange.paper if getattr(self.exchange, "dry_run", False) else None
@@ -253,7 +298,7 @@ class TradingBot:
         why = (f"{locked:.8f} {base} jest zablokowane (zlecenie oczekujace?), anuluj je na gieldzie"
                if locked > 0 else
                f"na koncie nie ma tylu {base}; jesli sprzedales je poza botem, zatrzymaj bota "
-               f"i usun {self.pair} z pliku stanu")
+               f"i usun {self.pair} z pliku {self.state_path}")
         msg = f"{reason}: wolne {held:.8f} z {pos.amount:.8f} {base}, sprzedaz wstrzymana; {why}"
         log.error(f"NO_BALANCE {self.pair} | {msg}")
         trade_log.add_signal("NO_BALANCE", price, msg)

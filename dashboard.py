@@ -10,6 +10,7 @@ Usage:
 
 import argparse
 import os
+import sys
 import threading
 from typing import Optional
 
@@ -45,9 +46,13 @@ def start_bot_thread():
     global _bot_thread
     if _bot_thread is not None and _bot_thread.is_alive():
         return
-    from bot import TradingBot
+    from bot import StateModeError, TradingBot
     cfg = Config()
-    bot = TradingBot(cfg)
+    try:
+        bot = TradingBot(cfg)
+    except StateModeError as e:
+        log.error(e)
+        sys.exit(1)
     _bot_thread = threading.Thread(target=bot.run, daemon=True, name="TradingBot")
     _bot_thread.start()
     log.info("Bot thread started in background")
