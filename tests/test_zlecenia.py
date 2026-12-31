@@ -348,3 +348,148 @@ def test_old_state_and_old_journal_still_work(tmp_path, journal):
     bot.tick()
     trade, = journal.get_state()["trades"]
     assert trade["pnl_usdt"] == pytest.approx(bot.exchange.paper["USDT"] - 1000.0)
+
+
+# ------------------------------------------------- 4: zakup z nieznanym wynikiem (timeout)
+class Clock:
+    def __init__(self, monkeypatch):
+        self.now = 1_000_000.0
+        monkeypatch.setattr("bot.time.time", lambda: self.now)
+
+
+class TimeoutClient(BuyClient):
+    """Zakup kończy się wyjątkiem `error`; `bought` monet przychodzi od razu, mimo błędu."""
+
+    def __init__(self, error=None, **kw):
+        super().__init__({}, **kw)
+        self.error, self.state_path, self.saved = error or ccxt.RequestTimeout("timeout"), None, None
+
+    def create_market_order(self, pair, side, amount):
+        if side == "buy":
+            super().create_market_order(pair, side, amount)
+            self.saved = json.load(open(self.state_path)) if self.state_path else None
+            raise self.error
+        return super().create_market_order(pair, side, amount)
+
+
+def signals(journal):
+    return [s["signal"] for s in journal.get_state()["signals"]]
+
+
+@pytest.mark.parametrize("error", [ccxt.RequestTimeout("timeout"), ccxt.BadResponse("-1007 status unknown")])
+def test_timed_out_buy_that_executed_gets_stop(tmp_path, journal, error):
+    client = TimeoutClient(error, bought=0.9, held=2.0)
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    pos = bot.risk.positions[PAIR]
+    assert pos.amount == pytest.approx(0.9) and pos.stop_loss == pytest.approx(98.0)
+    assert bot.risk.pending_buy is None
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_timed_out_buy_visible_later_is_not_repeated(tmp_path, journal, restart):
+    client = TimeoutClient(held=2.0)
+    bot = buy_bot(tmp_path, client, Signal.BUY, Signal.BUY)
+    bot.tick()
+    if restart:
+        bot = buy_bot(tmp_path, client, Signal.BUY)
+    client.candle += 1
+    bot.tick()                                                # znów BUY
+    assert len(client.orders) == 1 and bot.risk.positions == {}
+    report, = [s["reason"] for s in journal.get_state()["signals"] if s["signal"] == "UNCONFIRMED_BUY"]
+    assert "brak ID" in report and "None" not in report
+    client.balance["BTC"], client.price = entry(2.9), 90.0
+    bot.tick()
+    assert client.orders[1:] == [("sell", pytest.approx(0.9))] and sold(journal)[0][1] == "stop_loss"
+
+
+def test_buy_is_saved_before_sending_and_survives_kill(tmp_path, journal):
+    client = TimeoutClient(KeyboardInterrupt(), bought=0.9)   # proces ubity w trakcie zlecenia
+    bot = buy_bot(tmp_path, client)
+    client.state_path = bot.state_path
+    with pytest.raises(KeyboardInterrupt):
+        bot.tick()
+    assert client.saved["_pending_buy"]["held"] == 0.0
+    bot = buy_bot(tmp_path, client, Signal.HOLD)
+    bot.tick()
+    assert bot.risk.positions[PAIR].amount == pytest.approx(0.9)
+    assert "_pending_buy" not in json.load(open(bot.state_path))
+
+
+def test_refused_buy_is_cleared_at_once(tmp_path, journal):
+    client = TimeoutClient(ccxt.InsufficientFunds("za malo"))
+    bot = buy_bot(tmp_path, client, Signal.BUY, Signal.BUY)
+    client.state_path = bot.state_path
+    bot.tick()
+    assert "_pending_buy" in client.saved
+    assert bot.risk.pending_buy is None and json.load(open(bot.state_path)) == {}
+    client.candle += 1
+    bot.tick()
+    assert len(client.orders) == 2 and signals(journal) == ["BUY", "BUY"]
+
+
+def test_buy_that_never_arrived_is_dropped_after_quiet_time(tmp_path, journal, monkeypatch):
+    clock, client = Clock(monkeypatch), TimeoutClient()
+    bot = buy_bot(tmp_path, client, Signal.BUY, Signal.BUY)
+    bot.tick()
+    clock.now += 299
+    bot.tick()
+    assert bot.risk.pending_buy
+    clock.now += 1
+    client.candle += 1
+    bot.tick()                                                # rezygnacja i od razu nowy sygnał BUY
+    assert signals(journal) == ["BUY", "UNCONFIRMED_BUY", "BUY_DROPPED", "BUY", "UNCONFIRMED_BUY"]
+    assert len(client.orders) == 2
+
+
+def test_failed_balance_reads_do_not_count_as_quiet_time(tmp_path, journal, monkeypatch):
+    clock, client = Clock(monkeypatch), TimeoutClient()
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    client.balance_error = ccxt.NetworkError("awaria")
+    clock.now += 200
+    bot.tick()
+    clock.now += 1000
+    bot.tick()
+    client.balance_error = None
+    bot.tick()                                                # pierwszy udany odczyt po awarii
+    assert bot.risk.pending_buy and "BUY_DROPPED" not in signals(journal)
+    clock.now += 300
+    bot.tick()
+    assert bot.risk.pending_buy is None and bot.risk.positions == {}
+
+
+def test_accepted_buy_with_id_is_never_dropped_by_time(tmp_path, journal, monkeypatch):
+    clock, client = Clock(monkeypatch), BuyClient({})
+    bot = buy_bot(tmp_path, client)
+    for _ in range(3):
+        bot.tick()
+        clock.now += 10_000
+    assert bot.risk.pending_buy["id"] == "7"
+
+
+def test_paper_buy_never_becomes_pending(tmp_path, journal):
+    client = Client({})
+    bot = make_bot(tmp_path, True, client)
+    bot.strategy = Strategy(Signal.BUY)
+    prices = iter([{"last": 100.0}])
+
+    def ticker(pair):
+        try:
+            return next(prices)
+        except StopIteration:
+            raise ccxt.NetworkError("timeout")
+    client.fetch_ticker = ticker                              # błąd dopiero przy papierowym zleceniu
+    bot.tick()
+    assert bot.risk.pending_buy is None and bot.exchange.paper == {"USDT": 1000.0}
+    assert signals(journal) == ["BUY"]
+
+
+@pytest.mark.parametrize("free", [1.0, 5.0])
+def test_sale_with_unknown_status_code_does_not_sell_twice(tmp_path, journal, free):
+    client = Client({"BTC": entry(free)})
+    client.fail, client.executes = [ccxt.BadResponse("-1007 status unknown")], True
+    bot = sell_bot(tmp_path, client)
+    bot.tick()
+    bot.tick()
+    assert client.orders == [("sell", 1.0)] and sold(journal) == [(1.0, "strategy_signal")]

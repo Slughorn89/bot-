@@ -17,6 +17,7 @@ log = get_logger("TradingBot")
 TF_SECONDS = {"1m": 60, "3m": 180, "5m": 300, "15m": 900,
               "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
 BUY_CHECKS, BUY_CHECK_PAUSE = 3, 0.5  # ile razy i co ile sekund pytać o wypełnienie zakupu
+BUY_GIVE_UP = 300  # zakup bez ID: tyle sekund udanych odczytów salda bez przyrostu = nie doszedł
 NOT_OPEN = ("closed", "canceled", "rejected", "expired")  # statusy ccxt: nic więcej się nie wypełni
 BALANCE_TOLERANCE = 0.01  # tyle może brakować przez prowizję w walucie bazowej
 
@@ -90,10 +91,10 @@ class TradingBot:
     # ------------------------------------------------------------------ tick
     def tick(self):
         try:
-            current_price = self.exchange.fetch_ticker(self.pair)["last"]
-
             if self.risk.pending_buy:
                 self._settle_buy(self.risk.pending_buy, {"id": self.risk.pending_buy["id"]})
+
+            current_price = self.exchange.fetch_ticker(self.pair)["last"]
 
             # Stops/targets are checked on every poll (every few seconds-minutes)...
             pos = self.risk.positions.get(self.pair)
@@ -185,11 +186,24 @@ class TradingBot:
             return
 
         held = self.exchange.get_free_balance(self.pair.split("/")[0])
-        order = self.exchange.place_market_order(self.pair, "buy", amount)
+        buy = {"pair": self.pair, "id": None, "amount": amount, "price": price, "held": held,
+               "stop_distance": result.stop_distance, "target_distance": result.target_distance}
+        if getattr(self.exchange, "dry_run", False):  # na papierze wynik jest zawsze znany
+            order = self.exchange.place_market_order(self.pair, "buy", amount)
+        else:
+            self.risk.pending_buy = buy
+            self._save_state()             # przed wysłaniem: ubicie procesu nie może zgubić zakupu
+            try:
+                order = self.exchange.place_market_order(self.pair, "buy", amount)
+            except Exception as e:
+                log.error(f"Zakup {self.pair}: wynik zlecenia nieznany ({e}); sprawdzam saldo")
+                order = {"id": None}
         if order:
-            self._settle_buy({"pair": self.pair, "id": order.get("id"), "amount": amount, "price": price,
-                              "held": held, "stop_distance": result.stop_distance,
-                              "target_distance": result.target_distance}, order)
+            buy["id"] = order.get("id")
+            self._settle_buy(buy, order)
+        else:
+            self.risk.pending_buy = None   # giełda odmówiła: nic nie kupiono
+            self._save_state()
 
     def _settle_buy(self, buy: dict, order: dict):
         """Otwórz pozycję na faktycznie kupioną ilość. Gdy giełda jej nie podała, pytamy o zlecenie,
@@ -199,6 +213,8 @@ class TradingBot:
             filled, status = order.get("filled"), order.get("status")
             if status in NOT_OPEN and filled is not None or filled and status != "open":
                 break
+            if not order.get("id"):
+                break                      # nie ma o co pytać; zostaje saldo
             if i:
                 time.sleep(BUY_CHECK_PAUSE)
             order = self.exchange.refresh_order(buy["pair"], order)
@@ -208,8 +224,13 @@ class TradingBot:
             unknown = filled is None or status == "open"
             filled = self._bought_by_balance(buy)
             if unknown and not filled:
-                self._report_unconfirmed_buy(buy)
-                return
+                if buy["id"] or not self._never_arrived(buy, balance_read=filled is not None):
+                    self._report_unconfirmed_buy(buy)
+                    return
+                msg = (f"od {BUY_GIVE_UP // 60} min saldo {buy['pair'].split('/')[0]} nie rosnie, uznaje, ze "
+                       f"zakup nie doszedl do gieldy; bot znow moze kupowac")
+                log.warning(f"BUY_DROPPED | {msg}")
+                trade_log.add_signal("BUY_DROPPED", buy["price"], msg)
 
         self.risk.pending_buy = None
         if filled:
@@ -239,26 +260,44 @@ class TradingBot:
             return sum(float(f["cost"]) * worth[f["currency"]] for f in fees)
         return amount * price * self.cfg.FEE_RATE
 
-    def _bought_by_balance(self, buy: dict) -> float:
+    def _never_arrived(self, buy: dict, balance_read: bool) -> bool:
+        """Zakup bez ID: rezygnujemy po BUY_GIVE_UP sekundach udanych odczytów salda bez przyrostu.
+        Nieudany odczyt zaczyna liczenie od nowa: awaria giełdy nie jest dowodem, że zakupu nie było."""
+        since = buy.get("empty_since")
+        if balance_read and since:
+            return time.time() - since >= BUY_GIVE_UP
+        buy["empty_since"] = time.time() if balance_read else None
+        return False
+
+    def _bought_by_balance(self, buy: dict) -> Optional[float]:
+        """Ile monet przybyło od wysłania zakupu; None, gdy salda nie da się odczytać."""
         base = buy["pair"].split("/")[0]
         try:
             gained = self.exchange.get_free_balance(base) - buy["held"]
         except Exception as e:             # zakup już wysłany: błąd odczytu nie może go zgubić
             log.warning(f"Nie udalo sie odczytac salda {base}: {e}")
-            return 0.0
+            return None
         if gained <= buy["amount"] * BALANCE_TOLERANCE:
             return 0.0
         log.warning(f"Gielda nie podala wypelnienia zakupu; z salda wynika {gained:.8f} {base}")
         return min(gained, buy["amount"])
 
     def _report_unconfirmed_buy(self, buy: dict):
-        if self.risk.pending_buy:
-            return                         # zgłoszone; bez powtarzania w każdym ticku
+        first = not buy.get("reported")
+        buy["reported"] = True
         self.risk.pending_buy = buy
         self._save_state()
-        msg = (f"gielda przyjela zakup {buy['amount']:.8f} {buy['pair']} (ID {buy['id']}), ale nie podaje "
-               f"wypelnienia; sprawdzam w kazdym ticku i do tego czasu nie kupuje. Jesli zakupu nie bylo, "
-               f"zatrzymaj bota i usun _pending_buy z pliku {self.state_path}")
+        if not first:
+            return                         # zgłoszone; bez powtarzania w każdym ticku
+        what = f"{buy['amount']:.8f} {buy['pair']}"
+        if buy["id"]:
+            msg = (f"gielda przyjela zakup {what} (ID {buy['id']}), ale nie podaje wypelnienia; sprawdzam "
+                   f"w kazdym ticku i do tego czasu nie kupuje. Jesli zakupu nie bylo, zatrzymaj bota "
+                   f"i usun _pending_buy z pliku {self.state_path}")
+        else:
+            msg = (f"wyslano zakup {what}, ale gielda nie odpowiedziala (brak ID zlecenia), wiec nie wiadomo, "
+                   f"czy doszedl. Nie kupuje ponownie. Gdy monety pojawia sie na koncie, otworze pozycje ze "
+                   f"stopem; jesli saldo nie wzrosnie przez {BUY_GIVE_UP // 60} min, uznam, ze zakupu nie bylo")
         log.error(f"UNCONFIRMED_BUY | {msg}")
         trade_log.add_signal("UNCONFIRMED_BUY", buy["price"], msg)
 
