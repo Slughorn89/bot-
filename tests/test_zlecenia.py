@@ -49,6 +49,13 @@ def sell_bot(tmp_path, client):
     return bot
 
 
+def open_state(bot):
+    """Pozycje i oczekujący zakup z pliku stanu, bez znacznika ostatniej świecy."""
+    data = json.load(open(bot.state_path))
+    data.pop("_last_candle", None)
+    return data
+
+
 def sold(journal):
     return [(t["amount"], t["reason"]) for t in journal.get_state()["trades"]]
 
@@ -85,7 +92,7 @@ def test_close_intent_survives_restart(tmp_path, journal):
     bot.strategy = Strategy()                                 # po restarcie strategia już nie mówi SELL
     bot.tick()
     assert sold(journal) == [(1.0, "strategy_signal")]
-    assert json.load(open(bot.state_path)) == {}
+    assert open_state(bot) == {}
 
 
 @pytest.mark.parametrize("free", [1.0, 5.0])                  # 5.0: na koncie są też inne monety
@@ -231,7 +238,7 @@ def test_unknown_buy_is_reported_and_gets_stop_when_visible(tmp_path, journal, r
     bot.tick()                                                # odnaleziony zakup jest już pod stopem
     assert client.orders[1:] == [("sell", 0.9)]
     assert sold(journal) == [(0.9, "stop_loss")]
-    assert json.load(open(bot.state_path)) == {}
+    assert open_state(bot) == {}
 
 
 def test_unknown_buy_that_was_canceled_is_dropped(tmp_path, journal):
@@ -240,7 +247,7 @@ def test_unknown_buy_that_was_canceled_is_dropped(tmp_path, journal):
     bot.tick()
     client.lookup = {"filled": 0.0, "status": "canceled"}
     bot.tick()
-    assert bot.risk.positions == {} and json.load(open(bot.state_path)) == {}
+    assert bot.risk.positions == {} and open_state(bot) == {}
 
 
 def test_balance_error_after_buy_does_not_lose_it(tmp_path, journal):
@@ -422,7 +429,7 @@ def test_refused_buy_is_cleared_at_once(tmp_path, journal):
     client.state_path = bot.state_path
     bot.tick()
     assert "_pending_buy" in client.saved
-    assert bot.risk.pending_buy is None and json.load(open(bot.state_path)) == {}
+    assert bot.risk.pending_buy is None and open_state(bot) == {}
     client.candle += 1
     bot.tick()
     assert len(client.orders) == 2 and signals(journal) == ["BUY", "BUY"]

@@ -177,6 +177,7 @@ def test_whale_filter_blocks_buy(tmp_path):
     bot.cfg.WHALE_MODE = "filter"
     bot.whales, bot.strategy = FakeWhales(), FakeStrategy()
     bot.risk = RiskManager(0.1, 0.02, 0.04, 3)
+    bot.exchange, bot.state_path = None, str(tmp_path / "state.json")
     bot._open_long = lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not open"))
     bot._evaluate(synthetic(5, "1h"), 100.0)                  # must not raise
     bot.cfg.WHALE_MODE = "alert"

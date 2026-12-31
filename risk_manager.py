@@ -8,6 +8,7 @@ from logger import get_logger
 log = get_logger("RiskManager")
 
 PAPER_KEY = "_paper"  # saldo papierowe w pliku stanu, obok pozycji (klucz nie jest parą)
+CANDLE_KEY = "_last_candle"   # ostatnia oceniona świeca (z parą, interwałem i strategią)
 PENDING_KEY = "_pending_buy"  # przyjęty zakup, którego wypełnienia jeszcze nie znamy
 
 
@@ -39,6 +40,7 @@ class RiskManager:
         self.max_open_trades = max_open_trades
         self.positions: Dict[str, Position] = {}
         self.pending_buy: Optional[dict] = None
+        self.last_candle: Optional[dict] = None
 
     def can_open_trade(self, pair: str) -> bool:
         if pair in self.positions:
@@ -109,6 +111,8 @@ class RiskManager:
             data[PAPER_KEY] = paper
         if self.pending_buy:
             data[PENDING_KEY] = self.pending_buy
+        if self.last_candle:
+            data[CANDLE_KEY] = self.last_candle
         tmp = path + ".tmp"
         with open(tmp, "w") as f:
             json.dump(data, f, indent=2)
@@ -122,6 +126,7 @@ class RiskManager:
             data = json.load(f)
         paper = data.pop(PAPER_KEY, None)
         self.pending_buy = data.pop(PENDING_KEY, None)
+        self.last_candle = data.pop(CANDLE_KEY, None)
         self.positions = {k: Position(**v) for k, v in data.items()}
         for k, p in self.positions.items():
             log.warning(f"Wczytano otwarta pozycje z {path}: {k} {p.side} {p.amount} @ {p.entry_price}")

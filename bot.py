@@ -73,7 +73,6 @@ class TradingBot:
             )
 
         self.running = False
-        self._last_candle = None  # timestamp of the last closed candle already evaluated
         trade_log.update_status(
             started_at=datetime.now(timezone.utc).isoformat(),
             strategy=cfg.STRATEGY,
@@ -107,9 +106,7 @@ class TradingBot:
             # ...but the strategy only evaluates each CLOSED candle once, exactly
             # as it was backtested (signal at close, execution right after).
             df = self.exchange.fetch_ohlcv(self.pair, self.timeframe, limit=300, closed_only=True)
-            candle_ts = df.index[-1]
-            if candle_ts != self._last_candle:
-                self._last_candle = candle_ts
+            if self._candle_mark(df) != self.risk.last_candle:
                 self._evaluate(df, current_price)
 
             self._sync_status(current_price)
@@ -117,21 +114,33 @@ class TradingBot:
         except Exception as e:
             log.error(f"Tick error: {e}", exc_info=True)
 
+    def _candle_mark(self, df) -> dict:
+        return {"pair": self.pair, "timeframe": self.cfg.TIMEFRAME, "strategy": self.cfg.STRATEGY,
+                "candle": df.index[-1].isoformat()}
+
     def _evaluate(self, df, price: float):
         result = self.strategy.analyze(df)
+        # Ocenę świecy i zamiar zamknięcia zapisujemy razem, zanim cokolwiek zrobimy. Ubicie procesu
+        # po zapisie może zgubić BUY, ale nie powtórzy go po restarcie i nie zgubi SELL.
+        if result.signal == Signal.SELL:
+            if self.pair in self.risk.positions:
+                self.risk.positions[self.pair].exit_reason = "strategy_signal"
+            elif self.risk.pending_buy:    # zakup jeszcze niepotwierdzony: zamkniemy, gdy się znajdzie
+                self.risk.pending_buy["exit_reason"] = "strategy_signal"
+        self.risk.last_candle = self._candle_mark(df)
+        saved = self._save_state()
         log.info(f"Candle {df.index[-1]} | Signal: {result.signal.value} | {result.reason}")
         trade_log.add_signal(result.signal.value, price, result.reason)
 
         if result.signal == Signal.BUY and self.risk.pending_buy:
             log.warning("BUY pominiety: poprzedni zakup nadal nie jest potwierdzony")
+        elif result.signal == Signal.BUY and not saved:
+            log.error("BUY pominiety: bez zapisu stanu restart moglby kupic drugi raz")
         elif result.signal == Signal.BUY and self.pair not in self.risk.positions:
             if self._whales_block_entry():
                 return
             self._open_long(price, result)
         elif result.signal == Signal.SELL and self.pair in self.risk.positions:
-            # Świeca nie będzie oceniana drugi raz, więc zamiar zamknięcia zapisujemy przy pozycji.
-            self.risk.positions[self.pair].exit_reason = "strategy_signal"
-            self._save_state()
             self._close_trade(price, "strategy_signal")
 
     def _whales_block_entry(self) -> bool:
@@ -246,6 +255,8 @@ class TradingBot:
                                         take_profit=tp, custom_exits=True, buy_fee=fee)
             else:
                 self.risk.open_position(buy["pair"], "long", fill, filled, buy_fee=fee)
+            if buy.get("exit_reason") and buy["pair"] in self.risk.positions:
+                self.risk.positions[buy["pair"]].exit_reason = buy["exit_reason"]
         else:
             log.warning(f"Zakup {buy['pair']} wypelniony w 0; nie otwieram pozycji")
         self._save_state()
@@ -336,12 +347,14 @@ class TradingBot:
                 f"gdzie indziej, a jesli masz prawdziwa pozycje, przywroc jej wlasciwy plik stanu.")
         self.risk.load(path)
 
-    def _save_state(self):
+    def _save_state(self) -> bool:
         try:
             paper = self.exchange.paper if getattr(self.exchange, "dry_run", False) else None
             self.risk.save(self.state_path, paper)
+            return True
         except OSError as e:
             log.error(f"Nie udalo sie zapisac stanu: {e}")
+            return False
 
     def _close_trade(self, price: float, reason: str):
         pos = self.risk.positions.get(self.pair)
