@@ -1,6 +1,8 @@
 .env
 *.log
 trade_log.json
+trade_log.json.tmp
+trade_log.json.uszkodzony-*
 best_params.json
 data/
 __pycache__/

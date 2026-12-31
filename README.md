@@ -64,6 +64,7 @@ Zdarzenia widać w panelu dashboardu. Szukanie "pozycji za miliony" na zewnętrz
 * Zakup jest zapisywany przed wysłaniem, więc timeout ani ubicie procesu go nie gubią. Gdy giełda nie odpowiedziała (brak ID), bot czeka na przyrost salda; po 5 min udanych odczytów bez przyrostu uznaje, że zakup nie doszedł (`BUY_DROPPED`). W tym czasie nie kupuj ani nie przenoś ręcznie tych samych monet na tym koncie.
 * PnL w dzienniku jest netto, po prowizji kupna i sprzedaży: faktycznej, gdy giełda poda ją w walucie pary, inaczej według `FEE_RATE` (np. przy opłacie w BNB). Wpisy bez `fee_usdt` są ze starszej wersji, przed prowizją.
 * Gdy przy zamykaniu nie ma wolnych monet, bot nie wysyła zlecenia ani nie księguje PnL: raz zgłasza `NO_BALANCE` i zostawia pozycję do wyjaśnienia (np. monety zablokowane w zleceniu).
+* Uszkodzony dziennik nie jest nadpisywany: bot odkłada go jako `<nazwa>.uszkodzony-<data>`, zgłasza błąd i zaczyna nowy.
 * `python main.py` – konsola, `python dashboard.py` – wykres (lightweight-charts) + panel wielorybów.
 
 ## Konektor Bybit (MCP): `bybit_mcp/`
