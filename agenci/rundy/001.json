@@ -1,0 +1,11 @@
+{"nr": 1,
+ "hipoteza": "Proste metody podążania za trendem dają na tych 7 monetach więcej niż stałe trzymanie tej samej ekspozycji.",
+ "wybor": "Do sprawdzianu idzie jedna próba: najwyższe t_nadwyzki przy co najmniej 100 transakcjach. Ustalone przed testem.",
+ "kierunki": ["oba", "long"], "interwaly": ["4h", "1d"],
+ "metody": [
+  {"metoda": "st", "parametry": [{"mnoznik": 2.0}, {"mnoznik": 3.0}, {"mnoznik": 4.0}]},
+  {"metoda": "st_ocena", "parametry": [{"prog": 55}, {"prog": 65}, {"prog": 75}]},
+  {"metoda": "donchian", "parametry": [{"we": 20, "wy": 10}, {"we": 55, "wy": 20}, {"we": 100, "wy": 50}]},
+  {"metoda": "ema", "parametry": [{"s": 20, "w": 100}, {"s": 50, "w": 200}]},
+  {"metoda": "glos", "parametry": [{}]},
+  {"metoda": "rsi_cofniecie", "parametry": [{}]}]}

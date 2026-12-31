@@ -1,0 +1,126 @@
+//@version=6
+// Strażnik trendu dla 7 kryptowalut. Jeden alert pilnuje całej siódemki.
+// Użycie: wykres 4H (np. BYBIT:BTCUSDT) > alert > "Any alert() function call" > raz ustawiony działa dla wszystkich.
+// Sygnały z logiki SuperTrend Flip Zones 2.0 oraz przecięcia EMA 20/100. Tylko zamknięte świece, bez repaintingu.
+// Nowość względem Flip Zones: WYJŚCIE, gdy trend się odwraca, ale ocena jest za słaba na sygnał przeciwny.
+indicator("Strażnik trendu 7 krypto [agenci]", shorttitle = "Strażnik7", overlay = false)
+
+prog   = input.float(65.0, "Minimalna ocena odwrócenia", minval = 0, maxval = 95)
+mnoz   = input.float(3.0, "SuperTrend mnożnik", minval = 0.5, step = 0.5)
+zST    = input.bool(true, "Alerty Flip Zones")
+zEMA   = input.bool(true, "Alerty EMA 20/100")
+s1 = input.symbol("BYBIT:BTCUSDT", "1")
+s2 = input.symbol("BYBIT:ETHUSDT", "2")
+s3 = input.symbol("CRYPTO:ZECUSD", "3")
+s4 = input.symbol("BYBIT:LINKUSDT", "4")
+s5 = input.symbol("BYBIT:BATUSDT", "5")
+s6 = input.symbol("BYBIT:UNIUSDT", "6")
+s7 = input.symbol("BYBIT:SOLUSDT", "7")
+
+naSto(float v, float lo, float hi) => math.max(0.0, math.min(100.0, (v - lo) / (hi - lo) * 100.0))
+
+// syg: 1 BUY, -1 SELL, 2 koniec longa, -2 koniec shorta, 0 nic. emaSyg: 1 / -1 przecięcie, 0 nic.
+licz() =>
+    a = ta.atr(10)
+    e20 = ta.ema(close, 20)
+    e34 = ta.ema(close, 34)
+    e100 = ta.ema(close, 100)
+    e200 = ta.ema(close, 200)
+    var float d = na
+    var float g = na
+    var int st = 1
+    ds = hlc3 - mnoz * a
+    gs = hlc3 + mnoz * a
+    dp = nz(d[1], ds)
+    gp = nz(g[1], gs)
+    d := close[1] > dp ? math.max(ds, dp) : ds
+    g := close[1] < gp ? math.min(gs, gp) : gs
+    sp = nz(st[1], 1)
+    st := sp == -1 and close > gp ? 1 : sp == 1 and close < dp ? -1 : sp
+    flip = not na(a[1]) and st != sp
+    au = math.max(nz(a, syminfo.mintick), syminfo.mintick)
+    zak = math.max(high - low, syminfo.mintick)
+    pol = st == 1 ? (close - low) / zak : (high - close) / zak
+    kor = math.max(st * (close - open), 0.0) / zak
+    rez = na(e200) ? 50.0 : naSto(st * (close - e200) / au, -2.0, 4.0)
+    nach = (e34 - nz(e34[5], e34)) / au
+    tr = na(e34) ? 50.0 : naSto((st * (close - e34) / au + st * nach) * 0.5, -0.8, 0.8)
+    oc = 0.4 * rez + 0.4 * tr + 0.1 * naSto(pol, 0.0, 0.85) + 0.1 * naSto(kor, 0.0, 0.70)
+    var int poz = 0
+    popPoz = nz(poz[1], 0)
+    poz := flip ? (oc >= prog ? st : 0) : popPoz
+    syg = flip and poz != 0 ? poz : flip and popPoz != 0 ? 2 * popPoz : 0
+    eStan = na(e100) ? 0 : e20 > e100 ? 1 : -1
+    eSyg = eStan != 0 and nz(eStan[1], 0) != 0 and eStan != eStan[1] ? eStan : 0
+    [syg, flip ? oc : na, poz, eStan, eSyg, close, time]
+
+// [1] z lookahead_on: zawsze ostatnia ZAMKNIĘTA świeca danego symbolu.
+stan() =>
+    [syg, oc, poz, eStan, eSyg, cena, czas] = licz()
+    [syg[1], oc[1], poz[1], eStan[1], eSyg[1], cena[1], czas[1]]
+
+[a1, b1, c1, d1, e1, f1, g1] = request.security(s1, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+[a2, b2, c2, d2, e2, f2, g2] = request.security(s2, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+[a3, b3, c3, d3, e3, f3, g3] = request.security(s3, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+[a4, b4, c4, d4, e4, f4, g4] = request.security(s4, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+[a5, b5, c5, d5, e5, f5, g5] = request.security(s5, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+[a6, b6, c6, d6, e6, f6, g6] = request.security(s6, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+[a7, b7, c7, d7, e7, f7, g7] = request.security(s7, timeframe.period, stan(), lookahead = barmerge.lookahead_on)
+
+nazwa(int syg) => syg == 1 ? "BUY" : syg == -1 ? "SELL" : syg == 2 ? "KONIEC LONGA" : "KONIEC SHORTA"
+
+// varip pamięta ostatnią ogłoszoną świecę, więc jeden sygnał to jeden alert.
+oglos(string s, int syg, float oc, int eSyg, float cena, int czas) =>
+    varip int ost = na
+    if barstate.isrealtime and not na(czas) and (na(ost) or czas != ost)
+        if zST and syg != 0
+            alert(nazwa(syg) + " " + syminfo.ticker(s) + " " + timeframe.period + ", cena " + str.tostring(cena) + ", ocena " + str.tostring(oc, "#"), alert.freq_all)
+        if zEMA and eSyg != 0
+            alert("EMA 20/100 " + (eSyg == 1 ? "w górę" : "w dół") + ": " + syminfo.ticker(s) + " " + timeframe.period + ", cena " + str.tostring(cena), alert.freq_all)
+    ost := czas
+    ost
+
+oglos(s1, a1, b1, e1, f1, g1)
+oglos(s2, a2, b2, e2, f2, g2)
+oglos(s3, a3, b3, e3, f3, g3)
+oglos(s4, a4, b4, e4, f4, g4)
+oglos(s5, a5, b5, e5, f5, g5)
+oglos(s6, a6, b6, e6, f6, g6)
+oglos(s7, a7, b7, e7, f7, g7)
+
+plot(g1, "czas_swiecy", display = display.data_window)
+plot(a1, "BTC_syg", style = plot.style_columns)
+plot(c1, "BTC_poz", display = display.data_window)
+plot(d1, "BTC_ema", display = display.data_window)
+plot(e1, "BTC_emasyg", display = display.data_window)
+plot(f1, "BTC_cena", display = display.data_window)
+plot(a2, "ETH_syg", style = plot.style_columns)
+plot(c2, "ETH_poz", display = display.data_window)
+plot(d2, "ETH_ema", display = display.data_window)
+plot(e2, "ETH_emasyg", display = display.data_window)
+plot(f2, "ETH_cena", display = display.data_window)
+plot(a3, "ZEC_syg", style = plot.style_columns)
+plot(c3, "ZEC_poz", display = display.data_window)
+plot(d3, "ZEC_ema", display = display.data_window)
+plot(e3, "ZEC_emasyg", display = display.data_window)
+plot(f3, "ZEC_cena", display = display.data_window)
+plot(a4, "LINK_syg", style = plot.style_columns)
+plot(c4, "LINK_poz", display = display.data_window)
+plot(d4, "LINK_ema", display = display.data_window)
+plot(e4, "LINK_emasyg", display = display.data_window)
+plot(f4, "LINK_cena", display = display.data_window)
+plot(a5, "BAT_syg", style = plot.style_columns)
+plot(c5, "BAT_poz", display = display.data_window)
+plot(d5, "BAT_ema", display = display.data_window)
+plot(e5, "BAT_emasyg", display = display.data_window)
+plot(f5, "BAT_cena", display = display.data_window)
+plot(a6, "UNI_syg", style = plot.style_columns)
+plot(c6, "UNI_poz", display = display.data_window)
+plot(d6, "UNI_ema", display = display.data_window)
+plot(e6, "UNI_emasyg", display = display.data_window)
+plot(f6, "UNI_cena", display = display.data_window)
+plot(a7, "SOL_syg", style = plot.style_columns)
+plot(c7, "SOL_poz", display = display.data_window)
+plot(d7, "SOL_ema", display = display.data_window)
+plot(e7, "SOL_emasyg", display = display.data_window)
+plot(f7, "SOL_cena", display = display.data_window)

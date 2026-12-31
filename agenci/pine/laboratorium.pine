@@ -1,0 +1,125 @@
+//@version=6
+// Laboratorium strategii: jeden silnik, te same koszty i stop, różne metody wejścia.
+// Dzięki temu porównujemy pomysły, a nie różnice w zarządzaniu pozycją.
+// Sygnał na zamkniętej świecy, wejście na otwarciu następnej (bez repaintingu, bez danych z HTF).
+strategy("Laboratorium strategii [agenci]", overlay = true, initial_capital = 10000,
+     default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.percent, commission_value = 0.1,
+     margin_long = 100, margin_short = 100, pyramiding = 0)
+
+metoda   = input.int(1, "Metoda: 1 ST, 2 ST+ocena, 3 Donchian, 4 EMA, 5 głosowanie, 6 cofnięcie RSI", minval = 1, maxval = 6)
+kierunek = input.int(0, "Kierunek: 0 oba, 1 long, -1 short", minval = -1, maxval = 1)
+ryzyko   = input.float(1.0, "Ryzyko % kapitału", minval = 0.1, maxval = 5)
+stopAtr  = input.float(3.0, "Stop x ATR", minval = 0.5, step = 0.5)
+stMnoz   = input.float(3.0, "SuperTrend mnożnik", minval = 0.5, step = 0.5)
+prog     = input.float(65.0, "Minimalna ocena odwrócenia", minval = 0, maxval = 95)
+donN     = input.int(55, "Donchian wejście", minval = 5)
+donWyj   = input.int(20, "Donchian wyjście", minval = 3)
+emaS     = input.int(20, "EMA szybka", minval = 2)
+emaW     = input.int(100, "EMA wolna", minval = 5)
+
+atr10 = ta.atr(10)
+atr14 = ta.atr(14)
+
+// SuperTrend liczony tak samo jak w Flip Zones (hlc3, RMA 10)
+var float dolna = na
+var float gorna = na
+var int st = 1
+dSur = hlc3 - stMnoz * atr10
+gSur = hlc3 + stMnoz * atr10
+dPop = nz(dolna[1], dSur)
+gPop = nz(gorna[1], gSur)
+dolna := close[1] > dPop ? math.max(dSur, dPop) : dSur
+gorna := close[1] < gPop ? math.min(gSur, gPop) : gSur
+stPop = nz(st[1], 1)
+st := stPop == -1 and close > gPop ? 1 : stPop == 1 and close < dPop ? -1 : stPop
+gotowy = not na(atr10[1])
+flipUp = gotowy and st == 1 and stPop == -1
+flipDn = gotowy and st == -1 and stPop == 1
+
+// Ocena odwrócenia 0-100 z Flip Zones 2.0: reżim 40%, trend 40%, świeca 20%
+ema34  = ta.ema(close, 34)
+ema200 = ta.ema(close, 200)
+naSto(float v, float lo, float hi) => math.max(0.0, math.min(100.0, (v - lo) / (hi - lo) * 100.0))
+ocena(int k) =>
+    a = math.max(nz(atr10, syminfo.mintick), syminfo.mintick)
+    zakres = math.max(high - low, syminfo.mintick)
+    polozenie = k == 1 ? (close - low) / zakres : (high - close) / zakres
+    korpus = math.max(k * (close - open), 0.0) / zakres
+    swieca = 0.5 * naSto(polozenie, 0.0, 0.85) + 0.5 * naSto(korpus, 0.0, 0.70)
+    rezim = na(ema200) ? 50.0 : naSto(k * (close - ema200) / a, -2.0, 4.0)
+    nachyl = (ema34 - nz(ema34[5], ema34)) / a
+    trend = na(ema34) ? 50.0 : naSto((k * (close - ema34) / a + k * nachyl) * 0.5, -0.8, 0.8)
+    0.4 * rezim + 0.4 * trend + 0.2 * swieca
+ocUp = ocena(1)
+ocDn = ocena(-1)
+
+// Donchian ze stanem
+hiWe  = ta.highest(high, donN)[1]
+loWe  = ta.lowest(low, donN)[1]
+hiWy  = ta.highest(high, donWyj)[1]
+loWy  = ta.lowest(low, donWyj)[1]
+var int don = 0
+don := close > hiWe ? 1 : close < loWe ? -1 : don == 1 and close < loWy ? 0 : don == -1 and close > hiWy ? 0 : don
+
+// EMA
+eS = ta.ema(close, emaS)
+eW = ta.ema(close, emaW)
+emaStan = na(eW) ? 0 : eS > eW ? 1 : -1
+
+// Głosowanie: co najmniej 2 z 3 metod trendu
+suma = st + math.sign(don) + emaStan
+glos = suma >= 2 ? 1 : suma <= -2 ? -1 : 0
+
+// Cofnięcie RSI w trendzie
+r = ta.rsi(close, 14)
+rUp = ta.crossover(r, 40)
+rDn = ta.crossunder(r, 60)
+
+// Docelowa pozycja każdej metody
+var int cel = 0
+if metoda == 1
+    cel := flipUp ? 1 : flipDn ? -1 : cel
+else if metoda == 2
+    if flipUp
+        cel := ocUp >= prog ? 1 : 0
+    if flipDn
+        cel := ocDn >= prog ? -1 : 0
+else if metoda == 3
+    cel := int(don)
+else if metoda == 4
+    cel := emaStan
+else if metoda == 5
+    cel := int(glos)
+else
+    if rUp and close > ema200
+        cel := 1
+    else if rDn and close < ema200
+        cel := -1
+    else if cel == 1 and (r > 70 or close < ema200)
+        cel := 0
+    else if cel == -1 and (r < 30 or close > ema200)
+        cel := 0
+
+celK = kierunek == 0 ? cel : cel == kierunek ? cel : 0
+zmiana = celK != nz(celK[1], 0)
+
+// Po stopie czekamy na nową zmianę celu, nie wchodzimy od razu z powrotem.
+odl  = atr14 * stopAtr
+ile  = odl > 0 ? math.min(strategy.equity * ryzyko / 100 / odl, strategy.equity * 0.95 / close) : 0.0
+if zmiana and celK != 1 and strategy.position_size > 0
+    strategy.close("L")
+if zmiana and celK != -1 and strategy.position_size < 0
+    strategy.close("S")
+if zmiana and celK == 1 and ile > 0
+    strategy.entry("L", strategy.long, qty = ile)
+    strategy.exit("LX", "L", stop = close - odl)
+if zmiana and celK == -1 and ile > 0
+    strategy.entry("S", strategy.short, qty = ile)
+    strategy.exit("SX", "S", stop = close + odl)
+
+plot(celK, "cel", display = display.data_window)
+plot(st, "supertrend", display = display.data_window)
+plot(don, "donchian", display = display.data_window)
+plot(emaStan, "ema", display = display.data_window)
+plot(flipUp ? ocUp : flipDn ? ocDn : na, "ocena", display = display.data_window)

@@ -1,0 +1,69 @@
+//@version=6
+// Naprawa Crypto Confluence V2. Logika wejścia bez zmian, usunięte błędy:
+//  1. Kod po "if didLose" był wcięty, więc cała strategia siedziała w jednym bloku i się nie kompilowała.
+//  2. Cooldown zerował się na każdej świecy, dopóki OSTATNIA transakcja była stratna,
+//     czyli po pierwszej stracie strategia nie weszłaby już nigdy. Teraz liczymy od zamknięcia straty.
+//  3. alertcondition() nie działa w strategii: zamienione na alert_message w zleceniach.
+//  4. Usunięty przypadkowy tekst na końcu pliku.
+strategy("Crypto Confluence V3 [naprawiony]", overlay = true, initial_capital = 10000, currency = currency.USD, default_qty_type = strategy.percent_of_equity, default_qty_value = 10, commission_type = strategy.commission.percent, commission_value = 0.1, slippage = 3, margin_long = 100, margin_short = 100, pyramiding = 0)
+
+emaFastLen = input.int(12, "EMA szybka", minval = 2, group = "Trend")
+emaSlowLen = input.int(50, "EMA wolna", minval = 2, group = "Trend")
+emaTrendLen = input.int(200, "EMA trend", minval = 50, group = "Trend")
+htfTimeframe = input.timeframe("D", "Wyższy interwał", group = "Trend")
+htfEmaLen = input.int(50, "EMA na wyższym interwale", minval = 10, group = "Trend")
+rsiLongMin = input.int(40, "RSI long min", group = "Filtry")
+rsiLongMax = input.int(65, "RSI long max", group = "Filtry")
+rsiShortMin = input.int(35, "RSI short min", group = "Filtry")
+rsiShortMax = input.int(60, "RSI short max", group = "Filtry")
+adxThresh = input.int(20, "ADX próg", group = "Filtry")
+volMult = input.float(1.0, "Wolumen x średnia", group = "Filtry")
+atrMinPct = input.float(0.3, "ATR min % ceny", group = "Filtry")
+wszystkie = input.bool(true, "Wszystkie filtry V2 (wyłącz: tylko EMA 200 i HTF)", group = "Filtry")
+cooldownBars = input.int(5, "Przerwa po stracie (świece)", minval = 0, group = "Ryzyko")
+slMult = input.float(1.5, "Stop x ATR", minval = 0.5, group = "Ryzyko")
+tp1Mult = input.float(2.0, "TP1 x ATR", minval = 0.5, group = "Ryzyko")
+tp2Mult = input.float(3.5, "TP2 x ATR", minval = 1.0, group = "Ryzyko")
+tp1Pct = input.int(50, "% pozycji na TP1", minval = 10, maxval = 90, group = "Ryzyko")
+trailMult = input.float(1.0, "Trailing x ATR", minval = 0.5, group = "Ryzyko")
+
+emaFast = ta.ema(close, emaFastLen)
+emaSlow = ta.ema(close, emaSlowLen)
+emaTrend = ta.ema(close, emaTrendLen)
+htfEma = request.security(syminfo.tickerid, htfTimeframe, ta.ema(close, htfEmaLen)[1], lookahead = barmerge.lookahead_on)
+rsiVal = ta.rsi(close, 14)
+[macdLine, signalLine, macdHist] = ta.macd(close, 12, 26, 9)
+[diPlus, diMinus, adxVal] = ta.dmi(14, 14)
+atrVal = ta.atr(14)
+volSma = ta.sma(volume, 20)
+crossUp = ta.crossover(emaFast, emaSlow)
+crossDn = ta.crossunder(emaFast, emaSlow)
+
+var int stratnaSwieca = na
+if strategy.closedtrades > strategy.closedtrades[1]
+    if strategy.closedtrades.profit(strategy.closedtrades - 1) < 0
+        stratnaSwieca := bar_index
+cooldownOk = na(stratnaSwieca) or bar_index - stratnaSwieca > cooldownBars
+
+filtrWspolny = adxVal > adxThresh and volume > volSma * volMult and atrVal / close * 100 > atrMinPct
+filtrLong = rsiVal > rsiLongMin and rsiVal < rsiLongMax and macdHist > 0 and macdHist > macdHist[1] and diPlus > diMinus and close > open
+filtrShort = rsiVal > rsiShortMin and rsiVal < rsiShortMax and macdHist < 0 and macdHist < macdHist[1] and diMinus > diPlus and close < open
+longCondition = crossUp and close > emaTrend and close > htfEma and cooldownOk and (not wszystkie or (filtrWspolny and filtrLong))
+shortCondition = crossDn and close < emaTrend and close < htfEma and cooldownOk and (not wszystkie or (filtrWspolny and filtrShort))
+
+trailTicks = atrVal * trailMult / syminfo.mintick
+if longCondition and strategy.position_size == 0
+    strategy.entry("Long", strategy.long, alert_message = "Confluence V3: BUY {{ticker}}")
+    strategy.exit("Long TP1", "Long", qty_percent = tp1Pct, limit = close + atrVal * tp1Mult, stop = close - atrVal * slMult)
+    strategy.exit("Long TP2", "Long", limit = close + atrVal * tp2Mult, stop = close - atrVal * slMult, trail_points = trailTicks, trail_offset = trailTicks)
+if shortCondition and strategy.position_size == 0
+    strategy.entry("Short", strategy.short, alert_message = "Confluence V3: SELL {{ticker}}")
+    strategy.exit("Short TP1", "Short", qty_percent = tp1Pct, limit = close - atrVal * tp1Mult, stop = close + atrVal * slMult)
+    strategy.exit("Short TP2", "Short", limit = close - atrVal * tp2Mult, stop = close + atrVal * slMult, trail_points = trailTicks, trail_offset = trailTicks)
+
+plot(emaFast, "EMA szybka", color.blue)
+plot(emaSlow, "EMA wolna", color.orange)
+plot(emaTrend, "EMA trend", color.gray, 2)
+plot(htfEma, "EMA HTF", color.yellow, 2, plot.style_stepline)
+plotshape(longCondition and strategy.position_size == 0, "LONG", shape.triangleup, location.belowbar, color.teal, text = "L", textcolor = color.teal)
+plotshape(shortCondition and strategy.position_size == 0, "SHORT", shape.triangledown, location.abovebar, color.red, text = "S", textcolor = color.red)
