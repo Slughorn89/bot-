@@ -9,15 +9,21 @@ Zasady liczenia (konserwatywne, żeby nie oszukiwać samego siebie):
   świecy pod poziomem wyzwalacza; zlecenie limit na cenie wejścia może się wypełnić
   dopiero na świecy PO wyzwalaczu;
 - gdy w jednej świecy padł i stop, i TP, zakładamy, że pierwszy był stop;
-- warianty: "plan" (limit jak w raporcie) i "rynek" (wejście na otwarciu świecy po wyzwalaczu).
+- warianty: "plan" (limit jak w raporcie) i "rynek" (wejście na otwarciu świecy po wyzwalaczu),
+  oba z wejściem najpóźniej na ostatniej świecy otwartej do `wazne_do`;
+- prognoza kierunku rozlicza się tylko na świecy D1, której zamknięcie potwierdza sam plik.
 Long liczony lustrzanie.
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+D1 = 86400
 
 
 def _ts(s: str) -> int:
@@ -97,7 +103,7 @@ def score(p: dict, bars: dict) -> dict:
     else:
         r, opis = _manage(bars, fill, side, p["wejscie"], p["stop"], p["tp"])
         out["plan"] = {"R": round(r, 2), "opis": opis}
-    if trig + 1 < len(bars["t"]):
+    if trig + 1 <= last:  # po wazne_do nie wchodzimy, tak samo jak w wariancie plan
         e = bars["o"][trig + 1]
         rr = [abs(tp - e) / abs(p["stop"] - e) for tp in p["tp"]]
         r, opis = _manage(bars, trig + 1, side, e, p["stop"], p["tp"])
@@ -105,6 +111,19 @@ def score(p: dict, bars: dict) -> dict:
                         "spelnia_min_2R": sum(rr) / len(rr) >= 2.0, "R": round(r, 2), "opis": opis}
     out["status"] = "plan się uruchomił"
     return out
+
+
+def _d1_domknieta(bars: dict, t: int) -> bool:
+    """Czy plik dowodzi, że świeca D1 otwarta w t była zamknięta w chwili pobrania?
+
+    Dowodem jest świeca z kolejnego dnia albo zapis "pobrane RRRR-MM-DD [ok.] GG:MM UTC" w polu
+    `zrodlo`, nie wcześniejszy niż koniec świecy. Zegar i data pliku nie są dowodem: mówią,
+    kiedy uruchomiono skrypt lub zrobiono checkout, a nie kiedy pobrano cenę."""
+    koniec = t + D1
+    if any(x >= koniec for x in bars["t"]):
+        return True
+    m = re.search(r"pobrane (\d{4}-\d\d-\d\d) (?:ok\. )?(\d\d:\d\d) UTC", bars.get("zrodlo", ""))
+    return m is not None and _ts(f"{m[1]}T{m[2]}:00Z") >= koniec
 
 
 def score_kierunek(p: dict, bars: dict | None) -> dict:
@@ -115,6 +134,10 @@ def score_kierunek(p: dict, bars: dict | None) -> dict:
     t_res = _ts(p["rozstrzygniecie"])
     if bars is None or t_res not in bars["t"]:
         return {**out, "status": "czeka na dane"}
+    if not _d1_domknieta(bars, t_res):
+        return {**out, "status": "świeca niepotwierdzona",
+                "powod": f"plik nie dowodzi, że świeca D1 z {_iso(t_res)} jest zamknięta; pobierz dane "
+                         f"ponownie po {_iso(t_res + D1)} UTC razem ze świecą z następnego dnia"}
     c = bars["c"][bars["t"].index(t_res)]
     wynik = 1.0 if c > p["cena_odniesienia"] else 0.0
     b = lambda q: round((q - wynik) ** 2, 4)  # noqa: E731
