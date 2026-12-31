@@ -5,21 +5,47 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Optional
 
+from config import Config, path_for_mode
 from logger import get_logger
 
 log = get_logger("TradeLog")
 
 
 class TradeLog:
-    """Thread-safe in-memory log of signals and trades, persisted to JSON."""
+    """Thread-safe in-memory log of signals and trades, persisted to JSON.
+
+    `path` to dokładny plik. `use_mode` przełącza na plik trybu: trade_log.json ->
+    trade_log.paper.json / trade_log.live.json."""
 
     def __init__(self, path: str = "trade_log.json", max_signals: int = 500,
-                 max_trades: int = 200):
-        self.path = path
+                 max_trades: int = 200, dry_run: Optional[bool] = None):
+        self.path = self.base = path
         self._lock = threading.Lock()
+        self._limits = max_signals, max_trades
+        self._reset()
+        if dry_run is None:
+            self._load()
+        else:
+            self.use_mode(dry_run)         # wspólnego pliku nawet nie otwieramy
+
+    def use_mode(self, dry_run: bool) -> "TradeLog":
+        path = path_for_mode(self.base, dry_run)
+        with self._lock:
+            if path == self.path:
+                return self
+            if os.path.exists(self.base) and not os.path.exists(path):
+                log.warning(f"{self.base} to wspolny dziennik PAPER i LIVE ze starszej wersji; zostawiam go "
+                            f"bez zmian i nie wliczam do wynikow. Nowy dziennik: {path}")
+            self.path = path
+            self._reset()
+            self._status["dry_run"] = dry_run
+            self._load()
+        return self
+
+    def _reset(self):
         self._writable = True
-        self._signals: deque = deque(maxlen=max_signals)
-        self._trades: deque = deque(maxlen=max_trades)
+        self._signals: deque = deque(maxlen=self._limits[0])
+        self._trades: deque = deque(maxlen=self._limits[1])
         self._whale_events: deque = deque(maxlen=200)
         self._status: dict = {
             "started_at": None,
@@ -31,7 +57,6 @@ class TradeLog:
             "timeframe": None,
             "dry_run": True,
         }
-        self._load()
 
     def _load(self):
         if not os.path.exists(self.path):
@@ -142,4 +167,4 @@ class TradeLog:
             }
 
 
-trade_log = TradeLog()
+trade_log = TradeLog(dry_run=Config().DRY_RUN)  # panel z --no-bot też czyta dziennik swojego trybu

@@ -4,7 +4,7 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
-from config import Config
+from config import Config, path_for_mode
 from exchange import ExchangeClient
 from logger import get_logger
 from risk_manager import PAPER_KEY, RiskManager
@@ -24,12 +24,6 @@ BALANCE_TOLERANCE = 0.01  # tyle może brakować przez prowizję w walucie bazow
 
 class StateModeError(RuntimeError):
     """Plik stanu nie pasuje do trybu (LIVE / DRY_RUN) albo nie wiadomo, z którego pochodzi."""
-
-
-def state_path_for(base: str, dry_run: bool) -> str:
-    """bot_state.json -> bot_state.paper.json / bot_state.live.json: tryby nie dzielą pliku."""
-    root, ext = os.path.splitext(base)
-    return f"{root}.{'paper' if dry_run else 'live'}{ext}"
 
 
 class TradingBot:
@@ -60,8 +54,9 @@ class TradingBot:
             take_profit_pct=cfg.TAKE_PROFIT_PCT,
             max_open_trades=cfg.MAX_OPEN_TRADES,
         )
-        self.state_path = state_path_for(cfg.STATE_FILE, self.dry_run)
+        self.state_path = path_for_mode(cfg.STATE_FILE, self.dry_run)
         self._load_state(cfg.STATE_FILE)  # po restarcie bot pamięta otwartą pozycję
+        trade_log.use_mode(self.dry_run)
 
         self.whales: Optional[WhaleWatcher] = None
         if cfg.WHALE_MODE != "off":
@@ -331,7 +326,7 @@ class TradingBot:
             data = json.load(f)
         if use_old:
             if data and PAPER_KEY not in data:
-                paper_path = state_path_for(old_path, True)
+                paper_path = path_for_mode(old_path, True)
                 aside = f"{old_path}.stary" if os.path.exists(paper_path) else paper_path
                 raise StateModeError(
                     f"Bot LIVE nie wystartowal: {old_path} ma otwarta pozycje ({', '.join(data)}), ale nie "

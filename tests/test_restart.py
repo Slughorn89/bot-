@@ -1,6 +1,8 @@
 """Regresje: restart w tej samej świecy oraz trwałość i rozdział dzienników."""
 import json
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -180,3 +182,50 @@ def test_journal_write_error_does_not_break_closing(tmp_path, journal, errors, m
     journal.path = good
     bot.tick()
     assert len(TradeLog(good).get_state()["trades"]) == 1     # wpis dotarł do pliku później
+
+
+# ------------------------------------------------- 3: osobne dzienniki PAPER i LIVE
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_modes_write_separate_journals(tmp_path, journal):
+    shared = tmp_path / "log.json"
+    shared.write_text(json.dumps({"trades": [{"pnl_usdt": 5.0}]}))
+    before = shared.read_bytes()
+
+    paper = paper_bot(tmp_path, Client({}), Signal.HOLD)
+    add(journal)
+    paper.tick()
+    make_bot(tmp_path, False, Client({}))
+    assert journal.get_state()["trades"] == []                # LIVE nie widzi papieru ani starego pliku
+    assert journal.get_state()["status"]["dry_run"] is False
+    add(journal, 7.0)
+
+    make_bot(tmp_path, True, Client({}))
+    assert [t["pnl_usdt"] for t in journal.get_state()["trades"]] == [1.0]
+    live = json.loads((tmp_path / "log.live.json").read_text())
+    assert [t["pnl_usdt"] for t in live["trades"]] == [7.0]
+    assert shared.read_bytes() == before
+
+
+@pytest.mark.parametrize("dry_run, expected", [("true", 1.0), ("false", 2.0)])
+@pytest.mark.parametrize("shared", ['{"trades": [{"pnl_usdt": 9.0}]}', '{"trades": ['])
+def test_dashboard_reads_journal_of_its_mode(tmp_path, dry_run, expected, shared):
+    """Osobny proces, bez bota: tak działa `dashboard.py --no-bot`."""
+    (tmp_path / "trade_log.json").write_text(shared)
+    for mode, pnl in (("paper", 1.0), ("live", 2.0)):
+        (tmp_path / f"trade_log.{mode}.json").write_text(json.dumps({"trades": [{"pnl_usdt": pnl}]}))
+    code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import dashboard; "
+            "print(json.dumps(dashboard.app.test_client().get('/api/state').get_json()['trades']))")
+    r = subprocess.run([sys.executable, "-B", "-c", code, str(ROOT)], cwd=tmp_path, capture_output=True,
+                       text=True, timeout=30, env={"PATH": "", "DRY_RUN": dry_run, "WHALE_MODE": "off"})
+    assert json.loads(r.stdout.splitlines()[-1]) == [{"pnl_usdt": expected}], r.stderr
+    assert (tmp_path / "trade_log.json").read_text() == shared
+
+
+@pytest.mark.parametrize("name", ["trade_log.paper.json", "trade_log.live.json", "trade_log.live.json.tmp",
+                                  "trade_log.paper.json.uszkodzony-20260101-000000"])
+def test_journals_are_ignored_by_git(tmp_path, name):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text((ROOT / ".gitignore").read_text())
+    assert subprocess.run(["git", "-C", str(tmp_path), "check-ignore", "-q", name]).returncode == 0

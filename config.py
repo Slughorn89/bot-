@@ -4,6 +4,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def path_for_mode(base: str, dry_run: bool) -> str:
+    """bot_state.json -> bot_state.paper.json / bot_state.live.json: tryby nie dzielą pliku."""
+    root, ext = os.path.splitext(base)
+    return f"{root}.{'paper' if dry_run else 'live'}{ext}"
+
+
 class Config:
     def __init__(self):
         self.EXCHANGE = os.getenv("EXCHANGE", "binance")
