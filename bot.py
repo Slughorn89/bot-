@@ -14,9 +14,12 @@ log = get_logger("TradingBot")
 
 TF_SECONDS = {"1m": 60, "3m": 180, "5m": 300, "15m": 900,
               "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
+BALANCE_TOLERANCE = 0.01  # tyle może brakować przez prowizję w walucie bazowej
 
 
 class TradingBot:
+    _no_balance_alert: Optional[str] = None  # ostatnio zgłoszony brak monet: "locked" / "missing"
+
     def __init__(self, config: Config = None):
         cfg = config or Config()
         self.cfg = cfg
@@ -42,7 +45,9 @@ class TradingBot:
             max_open_trades=cfg.MAX_OPEN_TRADES,
         )
         self.state_path = cfg.STATE_FILE
-        self.risk.load(self.state_path)  # po restarcie bot pamięta otwartą pozycję
+        paper = self.risk.load(self.state_path)  # po restarcie bot pamięta otwartą pozycję
+        if self.dry_run:
+            self.exchange.restore_paper(paper, self.risk.positions)  # ...i saldo papierowe
 
         self.whales: Optional[WhaleWatcher] = None
         if cfg.WHALE_MODE != "off":
@@ -173,7 +178,8 @@ class TradingBot:
 
     def _save_state(self):
         try:
-            self.risk.save(self.state_path)
+            paper = self.exchange.paper if getattr(self.exchange, "dry_run", False) else None
+            self.risk.save(self.state_path, paper)
         except OSError as e:
             log.error(f"Nie udalo sie zapisac stanu: {e}")
 
@@ -183,32 +189,74 @@ class TradingBot:
             return
 
         # Prowizja pobrana w walucie bazowej zmniejsza saldo: sprzedajemy tyle, ile realnie jest.
+        # Błąd odczytu salda leci wyżej do tick(): pozycja zostaje, próba wraca przy następnym ticku.
         base = self.pair.split("/")[0]
         held = self.exchange.get_free_balance(base)
-        amount = min(pos.amount, held) if held > 0 else pos.amount
+        amount = min(pos.amount, held)
+        short = held < pos.amount * (1 - BALANCE_TOLERANCE)
+        if short and self.exchange.sellable_amount(self.pair, amount, price) <= 0:
+            self._report_no_balance(pos, base, held, price, reason)
+            return
+
         order = self.exchange.place_market_order(self.pair, "sell", amount)
         if not order:
             log.error(f"Zamkniecie {self.pair} nieudane ({reason}); ponowie przy nastepnym ticku")
             return
-        if order:
-            price = order.get("average") or order.get("price") or price
-            pnl_pct = pos.current_pnl(price) * 100
-            pnl_usdt = (price - pos.entry_price) * pos.amount
-            log.info(
-                f"Trade closed [{reason}] | Entry: {pos.entry_price:.4f} | "
-                f"Exit: {price:.4f} | PnL: {pnl_pct:+.2f}% ({pnl_usdt:+.4f} USDT)"
-            )
-            trade_log.add_trade(
-                side=pos.side,
-                entry_price=pos.entry_price,
-                exit_price=price,
-                amount=pos.amount,
-                pnl_usdt=pnl_usdt,
-                pnl_pct=pnl_pct,
-                reason=reason,
-            )
+        sold = order.get("filled")
+        if sold is None:  # część giełd zwraca samo ID; zlecenie market przyjęte = zakładamy całość
+            sold = order.get("amount") or amount
+            log.warning(f"Gielda nie podala wypelnionej ilosci; przyjmuje {sold:.8f} {base}")
+        if sold <= 0:
+            log.error(f"Zamkniecie {self.pair} ({reason}): sprzedano 0 {base}; pozycja zostaje")
+            return
+        self._no_balance_alert = None
+
+        price = order.get("average") or order.get("price") or price
+        pnl_pct = pos.current_pnl(price) * 100
+        pnl_usdt = (price - pos.entry_price) * sold
+        log.info(
+            f"Trade closed [{reason}] | Entry: {pos.entry_price:.4f} | "
+            f"Exit: {price:.4f} | Amount: {sold:.8f} | PnL: {pnl_pct:+.2f}% ({pnl_usdt:+.4f} USDT)"
+        )
+        trade_log.add_trade(
+            side=pos.side,
+            entry_price=pos.entry_price,
+            exit_price=price,
+            amount=sold,
+            pnl_usdt=pnl_usdt,
+            pnl_pct=pnl_pct,
+            reason=reason,
+        )
+
+        left = max(0.0, amount - sold)
+        if short:
+            left = pos.amount - sold       # brakujących monet nie sprzedaliśmy: nadal je śledzimy
+        elif left > 0:
+            left = self.exchange.sellable_amount(self.pair, left, price)  # pył po zaokrągleniu = koniec
+        if left > 0:
+            pos.amount, pos.cost = left, pos.entry_price * left
+            log.error(f"Zamkniecie {self.pair} czesciowe: sprzedano {sold:.8f}, zostaje {left:.8f} {base}")
+        else:
             self.risk.close_position(self.pair)
-            self._save_state()
+        self._save_state()
+
+    def _report_no_balance(self, pos, base: str, held: float, price: float, reason: str):
+        """Nie ma czego sprzedać. Nie wysyłamy zlecenia i nie zmyślamy PnL, ale pozycji też nie
+        kasujemy: zero wolnych monet może znaczyć zlecenie oczekujące, inny portfel albo niepełną
+        odpowiedź giełdy, a skasowanie zdjęłoby stop i pozwoliło kupić drugi raz.
+        Gdy monety wrócą, następny tick sprzeda je normalnie."""
+        locked = self.exchange.get_locked_balance(base)
+        kind = "locked" if locked > 0 else "missing"
+        if self._no_balance_alert == kind:
+            return                         # zgłoszone; bez powtarzania w każdym ticku
+        self._no_balance_alert = kind
+        why = (f"{locked:.8f} {base} jest zablokowane (zlecenie oczekujace?), anuluj je na gieldzie"
+               if locked > 0 else
+               f"na koncie nie ma tylu {base}; jesli sprzedales je poza botem, zatrzymaj bota "
+               f"i usun {self.pair} z pliku stanu")
+        msg = f"{reason}: wolne {held:.8f} z {pos.amount:.8f} {base}, sprzedaz wstrzymana; {why}"
+        log.error(f"NO_BALANCE {self.pair} | {msg}")
+        trade_log.add_signal("NO_BALANCE", price, msg)
 
     # -------------------------------------------------------------------- run
     def run(self, interval_seconds: Optional[int] = None):

@@ -7,6 +7,8 @@ from logger import get_logger
 
 log = get_logger("RiskManager")
 
+PAPER_KEY = "_paper"  # saldo papierowe w pliku stanu, obok pozycji (klucz nie jest parą)
+
 
 @dataclass
 class Position:
@@ -92,21 +94,28 @@ class RiskManager:
         )
         return position
 
-    def save(self, path: str) -> None:
-        """Zapisz otwarte pozycje atomowo, żeby restart bota nie zostawił osieroconej pozycji."""
+    def save(self, path: str, paper: Optional[Dict[str, float]] = None) -> None:
+        """Zapisz otwarte pozycje atomowo, żeby restart bota nie zostawił osieroconej pozycji.
+        Saldo papierowe (DRY_RUN) trafia do tego samego pliku, żeby nie rozjechało się z pozycją."""
+        data = {k: asdict(v) for k, v in self.positions.items()}
+        if paper is not None:
+            data[PAPER_KEY] = paper
         tmp = path + ".tmp"
         with open(tmp, "w") as f:
-            json.dump({k: asdict(v) for k, v in self.positions.items()}, f, indent=2)
+            json.dump(data, f, indent=2)
         os.replace(tmp, path)
 
-    def load(self, path: str) -> None:
+    def load(self, path: str) -> Optional[Dict[str, float]]:
+        """Wczytaj pozycje; zwróć zapisane saldo papierowe albo None (stary plik lub LIVE)."""
         if not os.path.exists(path):
-            return
+            return None
         with open(path) as f:
             data = json.load(f)
+        paper = data.pop(PAPER_KEY, None)
         self.positions = {k: Position(**v) for k, v in data.items()}
         for k, p in self.positions.items():
             log.warning(f"Wczytano otwarta pozycje z {path}: {k} {p.side} {p.amount} @ {p.entry_price}")
+        return paper
 
     def close_position(self, pair: str) -> Optional[Position]:
         pos = self.positions.pop(pair, None)

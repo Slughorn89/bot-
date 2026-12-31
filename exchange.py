@@ -47,6 +47,19 @@ class ExchangeClient:
         self.paper = {"USDT": float(balance)}
         self.paper_fee = fee
 
+    def restore_paper(self, saved: Optional[dict], positions: dict) -> None:
+        """Po restarcie wróć do zapisanego salda papierowego. Stary plik stanu go nie ma: wtedy
+        odtwórz zakup wczytanych pozycji z salda początkowego, żeby było co sprzedać."""
+        if saved is not None:
+            self.paper = {c: float(v) for c, v in saved.items()}
+            return
+        for pair, pos in positions.items():
+            base, quote = pair.split("/")
+            cost = pos.entry_price * pos.amount * (1 + self.paper_fee)
+            self.paper[base] = self.paper.get(base, 0.0) + pos.amount
+            self.paper[quote] = max(0.0, self.paper.get(quote, 0.0) - cost)
+            log.warning(f"Plik stanu bez salda papierowego; odtworzono je z pozycji {pair}: {self.paper}")
+
     def fetch_balance(self) -> dict:
         if self.dry_run:
             return {c: {"free": v, "used": 0.0, "total": v} for c, v in self.paper.items()}
@@ -55,6 +68,30 @@ class ExchangeClient:
     def get_free_balance(self, currency: str = "USDT") -> float:
         balance = self.fetch_balance()
         return float(balance.get(currency, {}).get("free", 0.0) or 0.0)
+
+    def get_locked_balance(self, currency: str) -> float:
+        """Środki, które są na koncie, ale nie są wolne (np. w zleceniach oczekujących)."""
+        entry = self.fetch_balance().get(currency) or {}
+        used = float(entry.get("used") or 0.0)
+        return used or max(0.0, float(entry.get("total") or 0.0) - float(entry.get("free") or 0.0))
+
+    def sellable_amount(self, pair: str, amount: float, price: float) -> float:
+        """Ile z `amount` giełda przyjmie w zleceniu; 0, gdy to pył poniżej kroku lub minimum.
+        Błąd sieci przy pobieraniu rynków jest zgłaszany, a nie udaje zera."""
+        if amount <= 0:
+            return 0.0
+        if self.dry_run or self.client is None:
+            return amount
+        if not getattr(self.client, "markets", None):
+            self.client.load_markets()
+        try:
+            amount = float(self.client.amount_to_precision(pair, amount))
+        except ccxt.InvalidOrder:  # ccxt tak zgłasza ilość mniejszą niż krok
+            return 0.0
+        limits = self.client.market(pair).get("limits") or {}
+        min_amount = (limits.get("amount") or {}).get("min") or 0.0
+        min_cost = (limits.get("cost") or {}).get("min") or 0.0
+        return 0.0 if amount < min_amount or amount * price < min_cost else amount
 
     def amount_to_precision(self, pair: str, amount: float) -> float:
         """Obetnij ilość do kroku giełdy (bez tego zlecenie bywa odrzucane)."""

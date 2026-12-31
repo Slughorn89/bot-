@@ -57,6 +57,8 @@ Zdarzenia widać w panelu dashboardu. Szukanie "pozycji za miliony" na zewnętrz
 
 * Strategia reaguje **raz na zamkniętą świecę** (tak jak w backteście, brak repaintingu); stopy/targety sprawdzane co `POLL_SECONDS`.
 * Stop w trybie LIVE jest sprawdzany co kilkadziesiąt sekund po stronie bota (nie jako zlecenie na giełdzie) – przy gwałtownym ruchu fill może być gorszy niż w backteście.
+* Saldo papierowe (DRY_RUN) jest zapisywane w `STATE_FILE` razem z pozycją; `PAPER_BALANCE` działa tylko przy pierwszym starcie (reset: zatrzymaj bota i usuń plik).
+* Gdy przy zamykaniu nie ma wolnych monet, bot nie wysyła zlecenia ani nie księguje PnL: raz zgłasza `NO_BALANCE` i zostawia pozycję do wyjaśnienia (np. monety zablokowane w zleceniu).
 * `python main.py` – konsola, `python dashboard.py` – wykres (lightweight-charts) + panel wielorybów.
 
 ## Konektor Bybit (MCP): `bybit_mcp/`
