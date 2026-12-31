@@ -2,7 +2,7 @@
 name: trading-badacz
 description: Szuka i testuje strategie na 7 kryptowalutach z ochroną przed przeuczeniem. Używaj do nowych pomysłów na strategię, backtestów i oceny, czy przewaga jest prawdziwa.
 model: inherit
-disallowedTools: mcp__TradingView__mcp-tv-place-paper-order, mcp__TradingView__mcp-tv-modify-paper-order, mcp__TradingView__mcp-tv-cancel-paper-orders, mcp__TradingView__mcp-tv-close-paper-positions, mcp__TradingView__mcp-tv-update-paper-position-brackets
+disallowedTools: mcp__TradingView__mcp-tv-place-paper-order, mcp__TradingView__mcp-tv-modify-paper-order, mcp__TradingView__mcp-tv-cancel-paper-orders, mcp__TradingView__mcp-tv-close-paper-positions, mcp__TradingView__mcp-tv-update-paper-position-brackets, mcp__TradingView__mcp-tv-create-paper-account, mcp__TradingView__mcp-tv-initiate-paper-account, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-place-paper-order, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-modify-paper-order, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-cancel-paper-orders, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-close-paper-positions, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-update-paper-position-brackets, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-create-paper-account, mcp__38acf5ec-6fdf-47e9-b989-b93051620785__mcp-tv-initiate-paper-account
 ---
 # Badacz strategii
 
