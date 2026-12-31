@@ -104,7 +104,7 @@ ul.dec{margin:0;padding-left:20px}ul.dec li{margin:6px 0}
 </head>
 <body>
 <header>
- <div><h1>Studio Leny</h1><p class="sub" id="sub">Kalendarz 15-28 grudnia 2026 · Instagram, TikTok i X</p></div>
+ <div><h1>Studio Leny</h1><p class="sub" id="sub"></p></div>
  <div class="prog"><div class="meter" id="meter" aria-hidden="true"></div><span id="progt"></span><button class="btn pri" id="csv">Kopiuj CSV</button></div>
 </header>
 <nav aria-label="Widoki"><a href="#kalendarz">Kalendarz</a><a href="#wyniki">Wyniki listopada</a><a href="#persona">Persona i zasady</a></nav>
@@ -113,7 +113,7 @@ ul.dec{margin:0;padding-left:20px}ul.dec li{margin:6px 0}
  <div class="filters">
   <div class="seg" id="fp" role="group" aria-label="Platforma"></div>
   <select id="ff" aria-label="Filar"><option value="">Wszystkie filary</option></select>
-  <select id="fs" aria-label="Status"><option value="">Każdy status</option><option value="pending">Do akceptacji</option><option value="approved">Zaakceptowane</option><option value="published">Opublikowane</option></select>
+  <select id="fs" aria-label="Status"><option value="">Każdy status</option><option value="draft">Szkice do uzupełnienia</option><option value="pending">Do akceptacji</option><option value="approved">Zaakceptowane</option><option value="published">Opublikowane</option></select>
   <input type="search" id="fq" placeholder="Szukaj w hookach i opisach">
  </div>
  <div class="work"><div class="weeks" id="weeks"></div>
@@ -133,7 +133,7 @@ const st=p=>saved[p.id]||p.status;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
 const PL={instagram:'IG',tiktok:'TT',x:'X'};
 const PN={instagram:'Instagram',tiktok:'TikTok',x:'X'};
-const SN={pending:'do akceptacji',approved:'zaakceptowany',published:'opublikowany'};
+const SN={draft:'szkic',pending:'do akceptacji',approved:'zaakceptowany',published:'opublikowany'};
 const DW=['nd','pon','wt','śr','czw','pt','sob'];
 const F={p:'',f:'',s:'',q:''};
 let cur=null,last=null;
@@ -141,6 +141,10 @@ const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)};
 const days=[...new Set(POSTS.map(p=>p.data))].sort();
 const $=id=>document.getElementById(id);
+const okres=()=>{const a=pd(days[0]),b=pd(days[days.length-1]),o=(d,x)=>d.toLocaleDateString('pl-PL',x),full={day:'numeric',month:'long',year:'numeric'};
+ if(a.getFullYear()!==b.getFullYear())return o(a,full)+' do '+o(b,full);
+ return(a.getMonth()===b.getMonth()?a.getDate()+'-':o(a,{day:'numeric',month:'long'})+' do ')+o(b,full)};
+$('sub').textContent='Kalendarz '+okres()+' · Instagram, TikTok i X';
 const _n=new Date(),TODAY=`${_n.getFullYear()}-${String(_n.getMonth()+1).padStart(2,'0')}-${String(_n.getDate()).padStart(2,'0')}`;
 
 $('fp').innerHTML=[['','Wszystkie'],['instagram','Instagram'],['tiktok','TikTok'],['x','X']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===''}">${l}</button>`).join('');
@@ -194,7 +198,7 @@ $('csv').onclick=()=>copy([COLS.join(','),...POSTS.map(p=>COLS.map(c=>'"'+String
 
 function bars(rows,key){const mx=Math.max(...rows.map(r=>r.mediana_er));return rows.map((r,i)=>`<div class="bar${i===0?' top':''}"><span>${esc(r.grupa.replace('instagram/',''))}${r.za_malo_danych?' <span class="few">(n=1)</span>':''}</span><span class="tr"><i style="width:${r.mediana_er/mx*100}%"></i></span><span class="v">${r.mediana_er.toFixed(1).replace('.',',')}%</span></div>`).join('')}
 const T=STATS.tabele,ff=T['Platforma/format'],fi=T['Filary'],hk=T['Typ hooka (z pierwszej linii)'];
-const promo=POSTS.filter(p=>p.filar==='sprzedaż').length,feed=POSTS.filter(p=>p.format!=='story').length,kul=POSTS.filter(p=>p.filar==='kulisy AI').length;
+const promo=POSTS.filter(p=>p.filar==='sprzedaż').length,szk=POSTS.filter(p=>p.filar==='sprzedaż'&&p.status==='draft').length,feed=POSTS.filter(p=>p.format!=='story').length,kul=POSTS.filter(p=>p.filar==='kulisy AI').length;
 $('v-wyniki').innerHTML=`<p class="lede">Kulisy AI i reelsy dają Lenie najwięcej zaangażowania</p>
 <p class="sub">Instagram, 2-15 listopada 2026, ${STATS.posty} postów. ER liczony od zasięgu: polubienia, komentarze, zapisania i udostępnienia.</p>
 <div class="figs"><div class="fig hi"><b>${fi[0].mediana_er.toFixed(1).replace('.',',')}%</b><span>mediana ER filaru kulisy AI</span></div>
@@ -204,11 +208,11 @@ $('v-wyniki').innerHTML=`<p class="lede">Kulisy AI i reelsy dają Lenie najwięc
 <div class="cols"><div class="card"><h2>Reelsy prawie dwa razy lepsze od pojedynczych zdjęć</h2>${bars(ff)}</div>
 <div class="card"><h2>Filar kulisy AI wyraźnie prowadzi</h2>${bars(fi)}<p class="note">n=1 to pojedynczy post: wskazówka, nie wniosek.</p></div>
 <div class="card"><h2>Hooki o kulisach działają, wyliczanki słabiej</h2>${bars(hk)}</div>
-<div class="card"><h2>Co z tego wziąć do grudnia</h2><ul class="dec">${STATS.wnioski.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="note">W grudniowym planie kulisy AI to ${kul} z ${feed} publikacji poza stories. Jeśli wyniki się utrzymają, w styczniu warto dać ich więcej.</p></div></div>`;
+<div class="card"><h2>Co z tego wziąć do kolejnych planów</h2><ul class="dec">${STATS.wnioski.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="note">W tym planie kulisy AI to ${kul} z ${feed} publikacji poza stories.</p></div></div>`;
 
 $('v-persona').innerHTML=`<p class="lede">Lena, wirtualna stylistka AI z Krakowa</p><p class="sub">${esc(CARD.bio)}</p>
 <div class="cols" style="margin-top:20px"><div class="card"><h2>Stałe elementy każdego promptu</h2><dl class="kv"><dt>Trigger</dt><dd>${esc(CARD.trigger)}</dd><dt>Cechy</dt><dd>${esc(CARD.cechy)}</dd><dt>Miejsca</dt><dd>${esc(CARD.miejsca)}</dd><dt>Stroje</dt><dd>${esc(CARD.stroje)}</dd><dt>Emoji</dt><dd>maks. ${esc(CARD.emoji)} na post</dd><dt>Zakazane</dt><dd>${esc(CARD.zakazane)}</dd></dl></div>
-<div class="card"><h2>Głos i lejek</h2><dl class="kv"><dt>Głos</dt><dd>${esc(CARD.glos)}</dd><dt>Nisza</dt><dd>${esc(CARD.nisza)}</dd><dt>Lejek</dt><dd>${esc(CARD.lejek)}</dd><dt>Sprzedaż</dt><dd>${promo} z ${feed} publikacji poza stories (limit z karty: 1 na 6)</dd></dl></div>
+<div class="card"><h2>Głos i lejek</h2><dl class="kv"><dt>Głos</dt><dd>${esc(CARD.glos)}</dd><dt>Nisza</dt><dd>${esc(CARD.nisza)}</dd><dt>Lejek</dt><dd>${esc(CARD.lejek)}</dd><dt>Sprzedaż</dt><dd>${promo} z ${feed} publikacji poza stories${szk?`, w tym szkice do uzupełnienia: ${szk}`:''} (limit z karty: 1 na 6)</dd></dl></div>
 <div class="card chk"><h2>Przed publikacją każdego posta</h2>${['Tekst brzmi jak Lena i opisuje to, co widać na zdjęciu','Na Instagramie włączony profil AI-generated, na TikToku przełącznik AI-generated content','Metadane C2PA zostają w pliku (od 2.12.2026 obowiązuje oznaczanie maszynowe)','Reklama: [reklama] na początku opisu, nazwa marki i płatne partnerstwo / Branded content','Lena nie pisze, że coś nosi albo testowała, tylko jak by to zestawiła','Produkt generowany tylko z referencją zdjęcia od marki'].map((t,i)=>`<label><input type="checkbox" id="c${i}">${t}</label>`).join('')}<p class="note">Lista jest pomocą przy każdym poście, zaznaczenia się nie zapisują.</p></div></div>`;
 
 function route(){const h=(location.hash||'#kalendarz').slice(1);const v=['kalendarz','wyniki','persona'].includes(h)?h:'kalendarz';
