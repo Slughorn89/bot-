@@ -19,6 +19,8 @@ class Position:
     stop_loss: float
     take_profit: Optional[float]
     cost: float = 0.0
+    exit_reason: Optional[str] = None  # strategia kazała zamknąć; ponawiamy do skutku, także po restarcie
+    sell_try: Optional[dict] = None    # wysłana sprzedaż bez znanego wyniku: {"amount", "held"}
 
     def current_pnl(self, current_price: float) -> float:
         if self.side == "long":

@@ -90,7 +90,8 @@ class TradingBot:
             current_price = self.exchange.fetch_ticker(self.pair)["last"]
 
             # Stops/targets are checked on every poll (every few seconds-minutes)...
-            exit_reason = self.risk.check_exits(self.pair, current_price)
+            pos = self.risk.positions.get(self.pair)
+            exit_reason = self.risk.check_exits(self.pair, current_price) or (pos and pos.exit_reason)
             if exit_reason:
                 self._close_trade(current_price, exit_reason)
                 self._sync_status(current_price)
@@ -119,6 +120,9 @@ class TradingBot:
                 return
             self._open_long(price, result)
         elif result.signal == Signal.SELL and self.pair in self.risk.positions:
+            # Świeca nie będzie oceniana drugi raz, więc zamiar zamknięcia zapisujemy przy pozycji.
+            self.risk.positions[self.pair].exit_reason = "strategy_signal"
+            self._save_state()
             self._close_trade(price, "strategy_signal")
 
     def _whales_block_entry(self) -> bool:
@@ -238,13 +242,26 @@ class TradingBot:
         base = self.pair.split("/")[0]
         held = self.exchange.get_free_balance(base)
         amount = min(pos.amount, held)
+        order = self._find_unconfirmed_sale(pos, base, held)
+        if order:
+            held, amount = pos.sell_try["held"], pos.sell_try["amount"]  # stan sprzed tamtej próby
         short = held < pos.amount * (1 - BALANCE_TOLERANCE)
-        if short and self.exchange.sellable_amount(self.pair, amount, price) <= 0:
+        if not order and short and self.exchange.sellable_amount(self.pair, amount, price) <= 0:
             self._report_no_balance(pos, base, held, price, reason)
             return
 
-        order = self.exchange.place_market_order(self.pair, "sell", amount)
         if not order:
+            pos.sell_try = {"amount": amount, "held": held}
+            self._save_state()             # przed wysłaniem: przerwana próba nie może sprzedać dwa razy
+            try:
+                order = self.exchange.place_market_order(self.pair, "sell", amount)
+            except Exception as e:
+                log.error(f"Zamkniecie {self.pair} ({reason}): wynik zlecenia nieznany ({e}); "
+                          f"przy nastepnym ticku sprawdze saldo i w razie potrzeby ponowie")
+                return
+        if not order:
+            pos.sell_try = None            # giełda odmówiła: nic nie sprzedano
+            self._save_state()
             log.error(f"Zamkniecie {self.pair} nieudane ({reason}); ponowie przy nastepnym ticku")
             return
         sold = order.get("filled")
@@ -255,6 +272,7 @@ class TradingBot:
             log.error(f"Zamkniecie {self.pair} ({reason}): sprzedano 0 {base}; pozycja zostaje")
             return
         self._no_balance_alert = None
+        pos.sell_try = None
 
         price = order.get("average") or order.get("price") or price
         pnl_pct = pos.current_pnl(price) * 100
@@ -284,6 +302,20 @@ class TradingBot:
         else:
             self.risk.close_position(self.pair)
         self._save_state()
+
+    def _find_unconfirmed_sale(self, pos, base: str, held: float) -> Optional[dict]:
+        """Czy poprzednia sprzedaż bez znanego wyniku (timeout, restart w trakcie) jednak przeszła?
+        Poznajemy to po ubytku monet; ponowienie mogłoby sprzedać inne monety z tego konta."""
+        last = pos.sell_try
+        if not last or last["held"] - held <= last["amount"] * BALANCE_TOLERANCE:
+            return None
+        gone = last["held"] - held - self.exchange.get_locked_balance(base)
+        if gone <= last["amount"] * BALANCE_TOLERANCE:
+            return None                    # monety są, tylko zablokowane
+        sold = min(gone, last["amount"])
+        log.warning(f"Poprzednia sprzedaz {self.pair} jednak przeszla: ubylo {sold:.8f} {base}. "
+                    f"Cena sprzedazy nieznana, wynik licze po biezacej")
+        return {"filled": sold}
 
     def _report_no_balance(self, pos, base: str, held: float, price: float, reason: str):
         """Nie ma czego sprzedać. Nie wysyłamy zlecenia i nie zmyślamy PnL, ale pozycji też nie

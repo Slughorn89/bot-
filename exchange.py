@@ -135,4 +135,6 @@ class ExchangeClient:
             return order
         except ccxt.BaseError as e:
             log.error(f"Order failed: {e}")
+            if side == "sell" and isinstance(e, ccxt.NetworkError):
+                raise  # to nie odmowa: zlecenie mogło dojść i się wykonać
             return None
