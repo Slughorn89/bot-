@@ -5,6 +5,7 @@ import ccxt
 import pytest
 
 from strategy import Signal, StrategyResult
+from trade_log import TradeLog
 from test_saldo_pozycji import PAIR, FakeCcxt, entry, journal, make_bot  # noqa: F401
 
 NOW = 1_700_000_000_000
@@ -264,3 +265,86 @@ def test_bybit_lookup_accepts_its_limit(tmp_path, journal):
     client.fetch_order = lambda id, pair, params: seen.append(params) or client.lookup
     buy_bot(tmp_path, client).tick()
     assert seen == [{"acknowledged": True}]
+
+
+# ------------------------------------------------- 3: PnL po prowizji
+def round_trip(tmp_path, client, buy_fees, sell_fees):
+    """Kupno 1 BTC po 100, sprzedaż po 110 (target)."""
+    client.answer = {"filled": 1.0, "average": 100.0, **buy_fees}
+    client.response = sell_fees
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    client.price = 110.0
+    bot.tick()
+    assert bot.risk.positions == {}
+
+
+def usdt(cost):
+    return {"currency": "USDT", "cost": cost}
+
+
+@pytest.mark.parametrize("buy, sell, expected", [
+    ({"fee": usdt(0.2)}, {"fee": usdt(0.3)}, 10 - 0.5),
+    ({"fee": usdt(0.2), "fees": [usdt(0.2)]}, {"fees": [usdt(0.1), usdt(0.2)]}, 10 - 0.5),   # nie podwójnie
+    ({"fee": usdt(0.0)}, {"fee": usdt(0.0)}, 10.0),                                          # promocja 0%
+    ({}, {}, 10 - 0.1 - 0.11),                                                               # stawka 0,1%
+    ({"fee": {"currency": "BNB", "cost": 0.001}}, {"fees": [{"currency": None, "cost": None}]}, 10 - 0.21),
+    ({"fees": [usdt(0.05), {"currency": "BNB", "cost": 0.001}]}, {}, 10 - 0.21),             # część nieznana
+])
+def test_pnl_is_net_of_both_fees(tmp_path, journal, buy, sell, expected):
+    round_trip(tmp_path, BuyClient({}, bought=1.0), buy, sell)
+    trade, = journal.get_state()["trades"]
+    assert trade["pnl_usdt"] == pytest.approx(expected)
+    assert trade["fee_usdt"] == pytest.approx(10 - expected)
+
+
+def test_fee_taken_in_coins_is_counted_once(tmp_path, journal):
+    client = BuyClient({}, bought=0.99)                       # 1% prowizji pobrane w BTC
+    round_trip(tmp_path, client, {"fee": {"currency": "BTC", "cost": 0.01}}, {"fee": usdt(1.0)})
+    trade, = journal.get_state()["trades"]
+    assert trade["amount"] == 0.99
+    assert trade["pnl_usdt"] == pytest.approx((0.99 * 110 - 1.0) - 100)      # wpływ minus zapłacone 100
+    assert trade["pnl_pct"] == pytest.approx(7.9)
+
+
+def test_partial_closes_split_buy_fee(tmp_path, journal):
+    client = Client({"BTC": entry(1.0)})
+    bot = make_bot(tmp_path, False, client)
+    bot.risk.open_position(PAIR, "long", 100.0, 1.0, buy_fee=1.0)
+    bot.strategy = Strategy(Signal.SELL)
+    client.response = {"filled": 0.6, "fee": usdt(0.0)}
+    bot.tick()
+    client.response = {"fee": usdt(0.0)}
+    bot.tick()
+    assert [t["pnl_usdt"] for t in journal.get_state()["trades"]] == pytest.approx([-0.6, -0.4])
+
+
+@pytest.mark.parametrize("rate", [0.001, 0.005])
+def test_paper_pnl_sum_equals_balance_change(tmp_path, journal, monkeypatch, rate):
+    monkeypatch.setenv("FEE_RATE", str(rate))
+    client = Client({})
+    bot = make_bot(tmp_path, True, client)
+    bot.strategy = Strategy(Signal.BUY, Signal.SELL, Signal.BUY, Signal.HOLD)
+    for price in (100.0, 101.0, 103.0, 90.0):                 # zysk z sygnału, potem stop
+        client.price, client.candle = price, client.candle + 1
+        bot.tick()
+    trades = journal.get_state()["trades"]
+    assert [t["reason"] for t in trades] == ["strategy_signal", "stop_loss"]
+    assert sum(t["pnl_usdt"] for t in trades) == pytest.approx(bot.exchange.paper["USDT"] - 1000.0)
+    assert bot.exchange.paper["BTC"] == 0.0
+
+
+def test_old_state_and_old_journal_still_work(tmp_path, journal):
+    old_trade = {"timestamp": "2026-01-01T00:00:00+00:00", "side": "long", "entry_price": 1.0, "exit_price": 2.0,
+                 "amount": 1.0, "pnl_usdt": 1.0, "pnl_pct": 100.0, "reason": "take_profit"}
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps({"trades": [old_trade]}))
+    assert TradeLog(str(path)).get_state()["trades"] == [old_trade]
+
+    pos = {"pair": PAIR, "side": "long", "entry_price": 100.0, "amount": 2.0,
+           "stop_loss": 98.0, "take_profit": 104.0, "cost": 200.0}
+    (tmp_path / "state.json").write_text(json.dumps({PAIR: pos}))
+    bot = make_bot(tmp_path, True, Client({}, price=90.0))
+    bot.tick()
+    trade, = journal.get_state()["trades"]
+    assert trade["pnl_usdt"] == pytest.approx(bot.exchange.paper["USDT"] - 1000.0)

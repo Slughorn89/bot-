@@ -20,6 +20,7 @@ class Position:
     stop_loss: float
     take_profit: Optional[float]
     cost: float = 0.0
+    buy_fee: Optional[float] = None    # prowizja kupna w walucie kwotowanej; None = stary plik stanu
     exit_reason: Optional[str] = None  # strategia kazała zamknąć; ponawiamy do skutku, także po restarcie
     sell_try: Optional[dict] = None    # wysłana sprzedaż bez znanego wyniku: {"amount", "held"}
 
@@ -73,7 +74,8 @@ class RiskManager:
     def open_position(self, pair: str, side: str, entry_price: float,
                       amount: float, stop_loss: Optional[float] = None,
                       take_profit: Optional[float] = None,
-                      custom_exits: bool = False) -> Optional[Position]:
+                      custom_exits: bool = False,
+                      buy_fee: Optional[float] = None) -> Optional[Position]:
         if not self.can_open_trade(pair):
             return None
 
@@ -89,6 +91,7 @@ class RiskManager:
             stop_loss=stop_loss,
             take_profit=take_profit,
             cost=entry_price * amount,
+            buy_fee=buy_fee,
         )
         self.positions[pair] = position
         log.info(

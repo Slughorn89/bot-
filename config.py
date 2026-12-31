@@ -25,6 +25,7 @@ class Config:
         self.MAX_ALLOC = float(os.getenv("MAX_ALLOC", "0.5"))
         self.POLL_SECONDS = int(os.getenv("POLL_SECONDS", "30"))
         self.STATE_FILE = os.getenv("STATE_FILE", "bot_state.json")
+        self.FEE_RATE = float(os.getenv("FEE_RATE", "0.001"))  # za stronę; gdy giełda nie poda prowizji
         self.PAPER_BALANCE = float(os.getenv("PAPER_BALANCE", "1000"))
 
         # Whale monitoring: off | alert (log only) | filter (block BUY when whales sell)

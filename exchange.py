@@ -120,7 +120,8 @@ class ExchangeClient:
             self.paper[quote] = self.paper.get(quote, 0.0) + amount * price * (1 - fee)
         log.info(f"[DRY RUN] {side.upper()} {amount:.6f} {pair} @ {price:.4f} | saldo {self.paper}")
         return {"id": "dry-run", "price": price, "average": price, "amount": amount,
-                "filled": amount, "side": side, "status": "closed"}
+                "filled": amount, "side": side, "status": "closed",
+                "fee": {"currency": quote, "cost": amount * price * fee}}
 
     def refresh_order(self, pair: str, order: dict) -> dict:
         """Uzupełnij odpowiedź na zlecenie danymi z giełdy (część giełd zwraca samo ID).

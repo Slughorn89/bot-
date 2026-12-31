@@ -48,6 +48,7 @@ class TradingBot:
             api_secret=cfg.API_SECRET,
             dry_run=cfg.DRY_RUN,
             paper_balance=cfg.PAPER_BALANCE,
+            paper_fee=cfg.FEE_RATE,
         )
 
         self.strategy = get_strategy(cfg.STRATEGY, cfg.BEST_PARAMS_FILE)
@@ -216,16 +217,27 @@ class TradingBot:
                 log.error(f"Zakup {buy['pair']} nadal otwarty na gieldzie; pozycja obejmuje tylko {filled:.8f}")
             # ccxt zwraca dla zleceń market price=None; faktyczna cena jest w "average"
             fill = order.get("average") or order.get("price") or buy["price"]
+            fee = self._order_fee(order, buy["pair"], filled, fill)
             if buy["stop_distance"] is not None:
                 tp = fill + buy["target_distance"] if buy["target_distance"] else None
                 self.risk.open_position(buy["pair"], "long", fill, filled,
                                         stop_loss=fill - buy["stop_distance"],
-                                        take_profit=tp, custom_exits=True)
+                                        take_profit=tp, custom_exits=True, buy_fee=fee)
             else:
-                self.risk.open_position(buy["pair"], "long", fill, filled)
+                self.risk.open_position(buy["pair"], "long", fill, filled, buy_fee=fee)
         else:
             log.warning(f"Zakup {buy['pair']} wypelniony w 0; nie otwieram pozycji")
         self._save_state()
+
+    def _order_fee(self, order: dict, pair: str, amount: float, price: float) -> float:
+        """Prowizja zlecenia w walucie kwotowanej: faktyczna, jeśli giełda podała całą w walucie
+        kwotowanej lub bazowej; inaczej (brak danych, BNB itp.) według FEE_RATE."""
+        base, quote = pair.split("/")
+        worth = {quote: 1.0, base: price}
+        fees = order.get("fees") or [order.get("fee") or {}]  # ccxt podaje to samo w obu polach
+        if all(f.get("cost") is not None and f.get("currency") in worth for f in fees):
+            return sum(float(f["cost"]) * worth[f["currency"]] for f in fees)
+        return amount * price * self.cfg.FEE_RATE
 
     def _bought_by_balance(self, buy: dict) -> float:
         base = buy["pair"].split("/")[0]
@@ -332,14 +344,29 @@ class TradingBot:
             log.error(f"Zamkniecie {self.pair} ({reason}): sprzedano 0 {base}; pozycja zostaje")
             return
         self._no_balance_alert = None
-        pos.sell_try = None
 
         price = order.get("average") or order.get("price") or price
-        pnl_pct = pos.current_pnl(price) * 100
-        pnl_usdt = (price - pos.entry_price) * sold
+        left = max(0.0, amount - sold)
+        if short:
+            left = pos.amount - sold       # brakujących monet nie sprzedaliśmy: nadal je śledzimy
+        elif left > 0:
+            left = self.exchange.sellable_amount(self.pair, left, price)  # pył po zaokrągleniu = koniec
+        pos.sell_try = None                # dopiero tu: błąd sieci wyżej nie może zgubić tej sprzedaży
+
+        # Prowizja kupna przypada na sprzedaną część; przy pełnym zamknięciu na to, co jej zostało.
+        # Pobrana w monetach zmniejszyła `sold`, a jej koszt jest w buy_fee, więc liczy się raz.
+        buy_fee = pos.buy_fee
+        if buy_fee is None:                # pozycja ze starego pliku stanu
+            buy_fee = pos.entry_price * pos.amount * self.cfg.FEE_RATE
+        fee_part = buy_fee * min(1.0, sold / pos.amount) if left > 0 else buy_fee
+        pos.buy_fee = buy_fee - fee_part
+        fees = fee_part + self._order_fee(order, self.pair, sold, price)
+        pnl_usdt = (price - pos.entry_price) * sold - fees
+        pnl_pct = pnl_usdt / (pos.entry_price * sold + fee_part) * 100
         log.info(
             f"Trade closed [{reason}] | Entry: {pos.entry_price:.4f} | "
-            f"Exit: {price:.4f} | Amount: {sold:.8f} | PnL: {pnl_pct:+.2f}% ({pnl_usdt:+.4f} USDT)"
+            f"Exit: {price:.4f} | Amount: {sold:.8f} | PnL netto: {pnl_pct:+.2f}% "
+            f"({pnl_usdt:+.4f} USDT, prowizje {fees:.4f})"
         )
         trade_log.add_trade(
             side=pos.side,
@@ -349,13 +376,9 @@ class TradingBot:
             pnl_usdt=pnl_usdt,
             pnl_pct=pnl_pct,
             reason=reason,
+            fee_usdt=fees,
         )
 
-        left = max(0.0, amount - sold)
-        if short:
-            left = pos.amount - sold       # brakujących monet nie sprzedaliśmy: nadal je śledzimy
-        elif left > 0:
-            left = self.exchange.sellable_amount(self.pair, left, price)  # pył po zaokrągleniu = koniec
         if left > 0:
             pos.amount, pos.cost = left, pos.entry_price * left
             log.error(f"Zamkniecie {self.pair} czesciowe: sprzedano {sold:.8f}, zostaje {left:.8f} {base}")

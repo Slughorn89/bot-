@@ -114,7 +114,7 @@ def test_live_sells_when_locked_coins_come_back(tmp_path, journal):
     bot.tick()
     assert client.orders == [("sell", 1.0)]
     assert PAIR not in bot.risk.positions
-    assert journal.get_state()["trades"][0]["pnl_usdt"] == pytest.approx(-10.0)
+    assert journal.get_state()["trades"][0]["pnl_usdt"] == pytest.approx(-10.0 - 0.1 - 0.09)    # prowizje 0,1%
 
 
 def test_live_network_error_is_not_zero_balance(tmp_path, journal):
@@ -136,7 +136,7 @@ def test_live_missing_part_books_only_what_was_sold(tmp_path, journal):
         bot.tick()
     trades = journal.get_state()["trades"]
     assert client.orders == [("sell", 0.4)]
-    assert [(t["amount"], round(t["pnl_usdt"], 6)) for t in trades] == [(0.4, -4.0)]
+    assert [(t["amount"], round(t["pnl_usdt"], 6)) for t in trades] == [(0.4, -4.076)]    # -4 i prowizje 0,04 + 0,036
     assert json.load(open(bot.state_path))[PAIR]["amount"] == pytest.approx(0.6)
 
 
@@ -194,7 +194,7 @@ def test_paper_balance_survives_restart_with_position(tmp_path, journal):
     bot.tick()                                                # stop_loss
     expected = 1000 - 200 * 1.001 + 180 * 0.999
     assert bot.exchange.get_free_balance("USDT") == pytest.approx(expected)
-    assert journal.get_state()["trades"][0]["pnl_usdt"] == pytest.approx(-20.0)
+    assert journal.get_state()["trades"][0]["pnl_usdt"] == pytest.approx(expected - 1000)
 
     bot = make_bot(tmp_path, True, FakeCcxt({}))              # restart już bez pozycji
     assert bot.risk.positions == {}

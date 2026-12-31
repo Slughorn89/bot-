@@ -65,7 +65,9 @@ class TradeLog:
             self._save()
 
     def add_trade(self, side: str, entry_price: float, exit_price: Optional[float],
-                  amount: float, pnl_usdt: float, pnl_pct: float, reason: str):
+                  amount: float, pnl_usdt: float, pnl_pct: float, reason: str,
+                  fee_usdt: Optional[float] = None):
+        """PnL jest po prowizji. Wpisy bez `fee_usdt` pochodzą ze starszej wersji i są przed prowizją."""
         with self._lock:
             self._trades.append({
                 "timestamp": self._now(),
@@ -76,6 +78,7 @@ class TradeLog:
                 "pnl_usdt": float(pnl_usdt),
                 "pnl_pct": float(pnl_pct),
                 "reason": reason,
+                "fee_usdt": None if fee_usdt is None else float(fee_usdt),
             })
             self._save()
 
