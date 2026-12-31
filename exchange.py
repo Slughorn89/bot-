@@ -122,6 +122,20 @@ class ExchangeClient:
         return {"id": "dry-run", "price": price, "average": price, "amount": amount,
                 "filled": amount, "side": side, "status": "closed"}
 
+    def refresh_order(self, pair: str, order: dict) -> dict:
+        """Uzupełnij odpowiedź na zlecenie danymi z giełdy (część giełd zwraca samo ID).
+        Zlecenie już wysłano, więc żaden błąd nie leci wyżej: zostaje to, co było wiadomo."""
+        if self.dry_run or not order.get("id"):
+            return order
+        # Bybit bez tej zgody odmawia: fetchOrder widzi tam tylko 500 ostatnich zleceń
+        params = {"acknowledged": True} if getattr(self.client, "id", "") == "bybit" else {}
+        try:
+            fresh = self.client.fetch_order(order["id"], pair, params)
+        except Exception as e:
+            log.warning(f"Nie udalo sie odczytac zlecenia {order['id']}: {e}")
+            return order
+        return {**order, **{k: v for k, v in fresh.items() if v not in (None, [], {})}}
+
     def place_market_order(self, pair: str, side: str, amount: float) -> Optional[dict]:
         if self.dry_run:
             return self._paper_order(pair, side, amount)

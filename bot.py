@@ -16,6 +16,8 @@ log = get_logger("TradingBot")
 
 TF_SECONDS = {"1m": 60, "3m": 180, "5m": 300, "15m": 900,
               "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
+BUY_CHECKS, BUY_CHECK_PAUSE = 3, 0.5  # ile razy i co ile sekund pytać o wypełnienie zakupu
+NOT_OPEN = ("closed", "canceled", "rejected", "expired")  # statusy ccxt: nic więcej się nie wypełni
 BALANCE_TOLERANCE = 0.01  # tyle może brakować przez prowizję w walucie bazowej
 
 
@@ -89,6 +91,9 @@ class TradingBot:
         try:
             current_price = self.exchange.fetch_ticker(self.pair)["last"]
 
+            if self.risk.pending_buy:
+                self._settle_buy(self.risk.pending_buy, {"id": self.risk.pending_buy["id"]})
+
             # Stops/targets are checked on every poll (every few seconds-minutes)...
             pos = self.risk.positions.get(self.pair)
             exit_reason = self.risk.check_exits(self.pair, current_price) or (pos and pos.exit_reason)
@@ -115,7 +120,9 @@ class TradingBot:
         log.info(f"Candle {df.index[-1]} | Signal: {result.signal.value} | {result.reason}")
         trade_log.add_signal(result.signal.value, price, result.reason)
 
-        if result.signal == Signal.BUY and self.pair not in self.risk.positions:
+        if result.signal == Signal.BUY and self.risk.pending_buy:
+            log.warning("BUY pominiety: poprzedni zakup nadal nie jest potwierdzony")
+        elif result.signal == Signal.BUY and self.pair not in self.risk.positions:
             if self._whales_block_entry():
                 return
             self._open_long(price, result)
@@ -176,19 +183,72 @@ class TradingBot:
             log.warning("Insufficient balance to open trade")
             return
 
+        held = self.exchange.get_free_balance(self.pair.split("/")[0])
         order = self.exchange.place_market_order(self.pair, "buy", amount)
         if order:
+            self._settle_buy({"pair": self.pair, "id": order.get("id"), "amount": amount, "price": price,
+                              "held": held, "stop_distance": result.stop_distance,
+                              "target_distance": result.target_distance}, order)
+
+    def _settle_buy(self, buy: dict, order: dict):
+        """Otwórz pozycję na faktycznie kupioną ilość. Gdy giełda jej nie podała, pytamy o zlecenie,
+        a potem patrzymy, ile monet przybyło. Jeśli i to nic nie mówi, zakup czeka w pliku stanu
+        i jest sprawdzany w każdym ticku; do tego czasu bot nie kupuje."""
+        for i in range(BUY_CHECKS):
+            filled, status = order.get("filled"), order.get("status")
+            if status in NOT_OPEN and filled is not None or filled and status != "open":
+                break
+            if i:
+                time.sleep(BUY_CHECK_PAUSE)
+            order = self.exchange.refresh_order(buy["pair"], order)
+
+        filled, status = order.get("filled"), order.get("status")
+        if not filled and not (filled == 0 and status in NOT_OPEN):
+            unknown = filled is None or status == "open"
+            filled = self._bought_by_balance(buy)
+            if unknown and not filled:
+                self._report_unconfirmed_buy(buy)
+                return
+
+        self.risk.pending_buy = None
+        if filled:
+            if status == "open":
+                log.error(f"Zakup {buy['pair']} nadal otwarty na gieldzie; pozycja obejmuje tylko {filled:.8f}")
             # ccxt zwraca dla zleceń market price=None; faktyczna cena jest w "average"
-            fill = order.get("average") or order.get("price") or price
-            amount = order.get("filled") or amount
-            if custom:
-                tp = fill + result.target_distance if result.target_distance else None
-                self.risk.open_position(self.pair, "long", fill, amount,
-                                        stop_loss=fill - result.stop_distance,
+            fill = order.get("average") or order.get("price") or buy["price"]
+            if buy["stop_distance"] is not None:
+                tp = fill + buy["target_distance"] if buy["target_distance"] else None
+                self.risk.open_position(buy["pair"], "long", fill, filled,
+                                        stop_loss=fill - buy["stop_distance"],
                                         take_profit=tp, custom_exits=True)
             else:
-                self.risk.open_position(self.pair, "long", fill, amount)
-            self._save_state()
+                self.risk.open_position(buy["pair"], "long", fill, filled)
+        else:
+            log.warning(f"Zakup {buy['pair']} wypelniony w 0; nie otwieram pozycji")
+        self._save_state()
+
+    def _bought_by_balance(self, buy: dict) -> float:
+        base = buy["pair"].split("/")[0]
+        try:
+            gained = self.exchange.get_free_balance(base) - buy["held"]
+        except Exception as e:             # zakup już wysłany: błąd odczytu nie może go zgubić
+            log.warning(f"Nie udalo sie odczytac salda {base}: {e}")
+            return 0.0
+        if gained <= buy["amount"] * BALANCE_TOLERANCE:
+            return 0.0
+        log.warning(f"Gielda nie podala wypelnienia zakupu; z salda wynika {gained:.8f} {base}")
+        return min(gained, buy["amount"])
+
+    def _report_unconfirmed_buy(self, buy: dict):
+        if self.risk.pending_buy:
+            return                         # zgłoszone; bez powtarzania w każdym ticku
+        self.risk.pending_buy = buy
+        self._save_state()
+        msg = (f"gielda przyjela zakup {buy['amount']:.8f} {buy['pair']} (ID {buy['id']}), ale nie podaje "
+               f"wypelnienia; sprawdzam w kazdym ticku i do tego czasu nie kupuje. Jesli zakupu nie bylo, "
+               f"zatrzymaj bota i usun _pending_buy z pliku {self.state_path}")
+        log.error(f"UNCONFIRMED_BUY | {msg}")
+        trade_log.add_signal("UNCONFIRMED_BUY", buy["price"], msg)
 
     def _load_state(self, old_path: str):
         """Wczytaj stan swojego trybu. `old_path` to wspólny plik starszych wersji: tylko go

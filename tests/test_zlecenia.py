@@ -138,3 +138,129 @@ def test_signal_close_without_coins_reports_once_then_sells(tmp_path, journal):
     client.balance["BTC"] = entry(1.0)
     bot.tick()
     assert sold(journal) == [(1.0, "strategy_signal")]
+
+
+# ------------------------------------------------- 2: pozycja = faktyczne wypełnienie zakupu
+class BuyClient(Client):
+    """Zakup: `answer` to odpowiedź na zlecenie, `lookup` na fetch_order, `bought` faktyczny zakup."""
+
+    def __init__(self, answer, lookup=None, bought=0.0, held=0.0):
+        super().__init__({"USDT": entry(1000.0), "BTC": entry(held)})
+        self.answer, self.lookup, self.bought, self.asked = answer, lookup, bought, []
+
+    def amount_to_precision(self, pair, amount):
+        return f"{amount:.4f}"
+
+    def create_market_order(self, pair, side, amount):
+        if side == "sell":
+            return super().create_market_order(pair, side, amount)
+        self.orders.append((side, amount))
+        self.balance["BTC"] = entry(self.balance["BTC"]["free"] + self.bought)
+        return {"id": "7", **self.answer}
+
+    def fetch_order(self, id, pair, params):
+        self.asked.append(id)
+        if self.lookup is None:
+            raise ccxt.NetworkError("timeout")
+        return self.lookup
+
+
+def buy_bot(tmp_path, client, *signals):
+    bot = make_bot(tmp_path, False, client)
+    bot.strategy = Strategy(*(signals or [Signal.BUY]))
+    return bot
+
+
+@pytest.fixture(autouse=True)
+def no_pause(monkeypatch):
+    monkeypatch.setattr("bot.BUY_CHECK_PAUSE", 0, raising=False)
+
+
+@pytest.mark.parametrize("answer", [{"filled": 0.0}, {"filled": 0.0, "status": "canceled"}])
+def test_zero_fill_opens_no_position(tmp_path, journal, answer):
+    bot = buy_bot(tmp_path, BuyClient(answer))
+    bot.tick()
+    assert bot.risk.positions == {} and bot.risk.pending_buy is None
+
+
+def test_partial_fill_opens_position_for_filled_amount(tmp_path, journal):
+    bot = buy_bot(tmp_path, BuyClient({"filled": 0.3, "average": 101.0}, bought=0.3))
+    bot.tick()
+    pos = bot.risk.positions[PAIR]
+    assert (pos.amount, pos.entry_price) == (0.3, 101.0)
+
+
+def test_open_partial_fill_waits_for_the_rest(tmp_path, journal):
+    client = BuyClient({"filled": 0.3, "status": "open"}, {"filled": 0.8, "status": "closed"}, bought=0.8)
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    assert bot.risk.positions[PAIR].amount == 0.8
+
+
+def test_id_only_answer_is_looked_up(tmp_path, journal):
+    client = BuyClient({}, {"filled": 0.4, "average": 102.0, "status": "closed", "fees": []}, bought=0.4)
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    pos = bot.risk.positions[PAIR]
+    assert (pos.amount, pos.entry_price, client.asked) == (0.4, 102.0, ["7"])
+    assert pos.stop_loss == pytest.approx(102.0 * 0.98)
+
+
+@pytest.mark.parametrize("answer", [{}, {"filled": 0.0, "status": "open"}, {"status": "closed"}])
+def test_unreadable_order_uses_balance_change(tmp_path, journal, answer):
+    client = BuyClient(answer, bought=0.5, held=2.0)          # 2 BTC użytkownika nie należą do pozycji
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    assert bot.risk.positions[PAIR].amount == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_unknown_buy_is_reported_and_gets_stop_when_visible(tmp_path, journal, restart):
+    client = BuyClient({}, held=2.0)
+    bot = buy_bot(tmp_path, client, Signal.BUY, Signal.BUY)
+    bot.tick()
+    client.candle += 1
+    bot.tick()                                                # nowa świeca, znów BUY: bez drugiego zakupu
+    assert len(client.orders) == 1 and bot.risk.positions == {}
+    assert [s["signal"] for s in journal.get_state()["signals"]] == ["BUY", "UNCONFIRMED_BUY", "BUY"]
+    if restart:
+        bot = buy_bot(tmp_path, client, Signal.HOLD)
+    client.lookup = {"filled": 0.9, "average": 100.0, "status": "closed"}
+    client.balance["BTC"], client.price = entry(2.9), 90.0
+    bot.tick()                                                # odnaleziony zakup jest już pod stopem
+    assert client.orders[1:] == [("sell", 0.9)]
+    assert sold(journal) == [(0.9, "stop_loss")]
+    assert json.load(open(bot.state_path)) == {}
+
+
+def test_unknown_buy_that_was_canceled_is_dropped(tmp_path, journal):
+    client = BuyClient({})
+    bot = buy_bot(tmp_path, client)
+    bot.tick()
+    client.lookup = {"filled": 0.0, "status": "canceled"}
+    bot.tick()
+    assert bot.risk.positions == {} and json.load(open(bot.state_path)) == {}
+
+
+def test_balance_error_after_buy_does_not_lose_it(tmp_path, journal):
+    client = BuyClient({}, bought=0.5)
+    bot = buy_bot(tmp_path, client)
+    place = client.create_market_order
+
+    def place_then_break(*a):
+        order = place(*a)
+        client.balance_error = ccxt.NetworkError("timeout")
+        return order
+    client.create_market_order = place_then_break
+    bot.tick()
+    client.balance_error = None
+    bot.tick()
+    assert bot.risk.positions[PAIR].amount == pytest.approx(0.5)
+
+
+def test_bybit_lookup_accepts_its_limit(tmp_path, journal):
+    client = BuyClient({}, {"filled": 0.4, "status": "closed"})
+    client.id, seen = "bybit", []
+    client.fetch_order = lambda id, pair, params: seen.append(params) or client.lookup
+    buy_bot(tmp_path, client).tick()
+    assert seen == [{"acknowledged": True}]

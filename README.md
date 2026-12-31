@@ -60,6 +60,7 @@ Zdarzenia widać w panelu dashboardu. Szukanie "pozycji za miliony" na zewnętrz
 * Saldo papierowe (DRY_RUN) jest zapisywane w `STATE_FILE` razem z pozycją; `PAPER_BALANCE` działa tylko przy pierwszym starcie (reset: zatrzymaj bota i usuń `bot_state.paper.json` oraz ewentualny stary `bot_state.json`).
 * DRY_RUN i LIVE mają osobne pliki stanu: z `STATE_FILE=bot_state.json` powstają `bot_state.paper.json` i `bot_state.live.json`. Jeśli wspólny plik ze starszej wersji ma pozycję nieznanego pochodzenia, bot LIVE nie wystartuje i napisze, co zrobić.
 * Nieudane zamknięcie (stop, target albo sygnał strategii) jest ponawiane przy każdym ticku aż do skutku, także po restarcie. Po timeoucie bot najpierw sprawdza saldo, żeby nie sprzedać drugi raz.
+* Pozycja powstaje na faktycznie wypełnioną ilość. Gdy giełda jej nie poda, bot pyta o zlecenie, potem sprawdza saldo; jeśli nadal nie wiadomo, zgłasza `UNCONFIRMED_BUY`, zapamiętuje zakup (także po restarcie), sprawdza go w każdym ticku i nie kupuje ponownie.
 * Gdy przy zamykaniu nie ma wolnych monet, bot nie wysyła zlecenia ani nie księguje PnL: raz zgłasza `NO_BALANCE` i zostawia pozycję do wyjaśnienia (np. monety zablokowane w zleceniu).
 * `python main.py` – konsola, `python dashboard.py` – wykres (lightweight-charts) + panel wielorybów.
 
