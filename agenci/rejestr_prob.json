@@ -3020,6 +3020,490 @@
      }
     }
    }
+  },
+  "88eb50e9": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     7
+    ]
+   },
+   "kierunek": "oba",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.0906,
+    "obsuniecie": 0.0365,
+    "sharpe": 0.57,
+    "t": 1.28,
+    "t_nadwyzki": 0.85,
+    "transakcje": 2124,
+    "pf": 1.15,
+    "trafnosc": 0.33,
+    "aktywa_na_plus": 5,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.1022,
+      "transakcje": 327,
+      "pf": 1.18
+     },
+     "ETH": {
+      "zwrot": 0.181,
+      "transakcje": 333,
+      "pf": 1.34
+     },
+     "ZEC": {
+      "zwrot": -0.0409,
+      "transakcje": 307,
+      "pf": 0.93
+     },
+     "LINK": {
+      "zwrot": 0.0671,
+      "transakcje": 298,
+      "pf": 1.15
+     },
+     "BAT": {
+      "zwrot": 0.0538,
+      "transakcje": 317,
+      "pf": 1.12
+     },
+     "UNI": {
+      "zwrot": -0.0654,
+      "transakcje": 266,
+      "pf": 0.87
+     },
+     "SOL": {
+      "zwrot": 0.2501,
+      "transakcje": 276,
+      "pf": 1.58
+     }
+    }
+   }
+  },
+  "8409ac83": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     7
+    ]
+   },
+   "kierunek": "long",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.1458,
+    "obsuniecie": 0.0325,
+    "sharpe": 1.03,
+    "t": 2.29,
+    "t_nadwyzki": 0.5,
+    "transakcje": 1060,
+    "pf": 1.48,
+    "trafnosc": 0.308,
+    "aktywa_na_plus": 6,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.2589,
+      "transakcje": 163,
+      "pf": 1.85
+     },
+     "ETH": {
+      "zwrot": 0.2347,
+      "transakcje": 166,
+      "pf": 1.91
+     },
+     "ZEC": {
+      "zwrot": 0.0057,
+      "transakcje": 153,
+      "pf": 1.04
+     },
+     "LINK": {
+      "zwrot": 0.0985,
+      "transakcje": 149,
+      "pf": 1.44
+     },
+     "BAT": {
+      "zwrot": 0.05,
+      "transakcje": 158,
+      "pf": 1.19
+     },
+     "UNI": {
+      "zwrot": -0.0344,
+      "transakcje": 133,
+      "pf": 0.86
+     },
+     "SOL": {
+      "zwrot": 0.2661,
+      "transakcje": 138,
+      "pf": 2.28
+     }
+    }
+   }
+  },
+  "bf8d700e": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     14
+    ]
+   },
+   "kierunek": "oba",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.178,
+    "obsuniecie": 0.036,
+    "sharpe": 1.02,
+    "t": 2.27,
+    "t_nadwyzki": 1.71,
+    "transakcje": 1446,
+    "pf": 1.41,
+    "trafnosc": 0.353,
+    "aktywa_na_plus": 4,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.3832,
+      "transakcje": 215,
+      "pf": 1.96
+     },
+     "ETH": {
+      "zwrot": 0.2362,
+      "transakcje": 204,
+      "pf": 1.59
+     },
+     "ZEC": {
+      "zwrot": 0.1837,
+      "transakcje": 202,
+      "pf": 1.61
+     },
+     "LINK": {
+      "zwrot": -0.0015,
+      "transakcje": 223,
+      "pf": 1.01
+     },
+     "BAT": {
+      "zwrot": -0.001,
+      "transakcje": 235,
+      "pf": 1.01
+     },
+     "UNI": {
+      "zwrot": -0.0078,
+      "transakcje": 183,
+      "pf": 0.99
+     },
+     "SOL": {
+      "zwrot": 0.3077,
+      "transakcje": 184,
+      "pf": 1.87
+     }
+    }
+   }
+  },
+  "ed9a8672": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     14
+    ]
+   },
+   "kierunek": "long",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.1982,
+    "obsuniecie": 0.0427,
+    "sharpe": 1.2,
+    "t": 2.67,
+    "t_nadwyzki": 1.13,
+    "transakcje": 723,
+    "pf": 1.87,
+    "trafnosc": 0.349,
+    "aktywa_na_plus": 7,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.4137,
+      "transakcje": 107,
+      "pf": 3.01
+     },
+     "ETH": {
+      "zwrot": 0.2807,
+      "transakcje": 102,
+      "pf": 2.34
+     },
+     "ZEC": {
+      "zwrot": 0.1114,
+      "transakcje": 102,
+      "pf": 1.68
+     },
+     "LINK": {
+      "zwrot": 0.0558,
+      "transakcje": 112,
+      "pf": 1.31
+     },
+     "BAT": {
+      "zwrot": 0.0162,
+      "transakcje": 117,
+      "pf": 1.09
+     },
+     "UNI": {
+      "zwrot": 0.0044,
+      "transakcje": 91,
+      "pf": 1.05
+     },
+     "SOL": {
+      "zwrot": 0.334,
+      "transakcje": 92,
+      "pf": 2.79
+     }
+    }
+   }
+  },
+  "e76d34c3": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     28
+    ]
+   },
+   "kierunek": "oba",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.2695,
+    "obsuniecie": 0.0292,
+    "sharpe": 1.21,
+    "t": 2.69,
+    "t_nadwyzki": 2.03,
+    "transakcje": 951,
+    "pf": 1.85,
+    "trafnosc": 0.351,
+    "aktywa_na_plus": 7,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.5779,
+      "transakcje": 143,
+      "pf": 2.89
+     },
+     "ETH": {
+      "zwrot": 0.2671,
+      "transakcje": 148,
+      "pf": 1.79
+     },
+     "ZEC": {
+      "zwrot": 0.012,
+      "transakcje": 125,
+      "pf": 1.04
+     },
+     "LINK": {
+      "zwrot": 0.065,
+      "transakcje": 154,
+      "pf": 1.25
+     },
+     "BAT": {
+      "zwrot": 0.0923,
+      "transakcje": 153,
+      "pf": 1.35
+     },
+     "UNI": {
+      "zwrot": 0.05,
+      "transakcje": 119,
+      "pf": 1.21
+     },
+     "SOL": {
+      "zwrot": 0.6837,
+      "transakcje": 109,
+      "pf": 4.81
+     }
+    }
+   }
+  },
+  "536dbc27": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     28
+    ]
+   },
+   "kierunek": "long",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.2765,
+    "obsuniecie": 0.034,
+    "sharpe": 1.25,
+    "t": 2.79,
+    "t_nadwyzki": 1.57,
+    "transakcje": 476,
+    "pf": 2.74,
+    "trafnosc": 0.363,
+    "aktywa_na_plus": 7,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.5889,
+      "transakcje": 71,
+      "pf": 5.16
+     },
+     "ETH": {
+      "zwrot": 0.3029,
+      "transakcje": 74,
+      "pf": 2.91
+     },
+     "ZEC": {
+      "zwrot": 0.0299,
+      "transakcje": 63,
+      "pf": 1.22
+     },
+     "LINK": {
+      "zwrot": 0.106,
+      "transakcje": 78,
+      "pf": 1.7
+     },
+     "BAT": {
+      "zwrot": 0.0846,
+      "transakcje": 76,
+      "pf": 1.6
+     },
+     "UNI": {
+      "zwrot": 0.0463,
+      "transakcje": 59,
+      "pf": 1.41
+     },
+     "SOL": {
+      "zwrot": 0.5926,
+      "transakcje": 55,
+      "pf": 8.1
+     }
+    }
+   }
+  },
+  "1cb5a48e": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     7,
+     14,
+     28
+    ]
+   },
+   "kierunek": "oba",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.214,
+    "obsuniecie": 0.0305,
+    "sharpe": 1.17,
+    "t": 2.61,
+    "t_nadwyzki": 1.99,
+    "transakcje": 1415,
+    "pf": 1.53,
+    "trafnosc": 0.327,
+    "aktywa_na_plus": 7,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.4115,
+      "transakcje": 189,
+      "pf": 2.13
+     },
+     "ETH": {
+      "zwrot": 0.2391,
+      "transakcje": 206,
+      "pf": 1.62
+     },
+     "ZEC": {
+      "zwrot": 0.1075,
+      "transakcje": 204,
+      "pf": 1.32
+     },
+     "LINK": {
+      "zwrot": 0.0949,
+      "transakcje": 212,
+      "pf": 1.3
+     },
+     "BAT": {
+      "zwrot": 0.0601,
+      "transakcje": 221,
+      "pf": 1.18
+     },
+     "UNI": {
+      "zwrot": 0.003,
+      "transakcje": 179,
+      "pf": 1.02
+     },
+     "SOL": {
+      "zwrot": 0.4217,
+      "transakcje": 204,
+      "pf": 2.2
+     }
+    }
+   }
+  },
+  "9b4c3c13": {
+   "metoda": "momentum",
+   "parametry": {
+    "okna": [
+     7,
+     14,
+     28
+    ]
+   },
+   "kierunek": "long",
+   "interwal": "1d",
+   "runda": 2,
+   "wynik": {
+    "dni": 1807,
+    "zwrot": 0.2251,
+    "obsuniecie": 0.0375,
+    "sharpe": 1.31,
+    "t": 2.91,
+    "t_nadwyzki": 1.4,
+    "transakcje": 706,
+    "pf": 2.07,
+    "trafnosc": 0.316,
+    "aktywa_na_plus": 7,
+    "aktywa": {
+     "BTC": {
+      "zwrot": 0.4327,
+      "transakcje": 94,
+      "pf": 3.27
+     },
+     "ETH": {
+      "zwrot": 0.2811,
+      "transakcje": 103,
+      "pf": 2.41
+     },
+     "ZEC": {
+      "zwrot": 0.0798,
+      "transakcje": 103,
+      "pf": 1.47
+     },
+     "LINK": {
+      "zwrot": 0.1201,
+      "transakcje": 106,
+      "pf": 1.74
+     },
+     "BAT": {
+      "zwrot": 0.0489,
+      "transakcje": 109,
+      "pf": 1.28
+     },
+     "UNI": {
+      "zwrot": 0.0053,
+      "transakcje": 89,
+      "pf": 1.05
+     },
+     "SOL": {
+      "zwrot": 0.4367,
+      "transakcje": 102,
+      "pf": 3.47
+     }
+    }
+   }
   }
  },
  "sprawdziany": {

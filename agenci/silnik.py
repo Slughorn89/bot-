@@ -143,6 +143,13 @@ def cel(metoda, sw, p):
                 akt = 0
             w[i] = akt
         return w
+    if metoda == "momentum":
+        # Większość znaków zwrotu z podanych okien (w świecach). Przed rozruchem najdłuższego okna: 0.
+        glosy = np.zeros(n)
+        for okno in p["okna"]:
+            glosy[okno:] += np.sign(c[okno:] - c[:-okno])
+        glosy[:max(p["okna"])] = 0
+        return np.sign(glosy).astype(int)
     raise ValueError(f"nieznana metoda: {metoda}")
 
 

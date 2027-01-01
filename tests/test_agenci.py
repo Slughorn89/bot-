@@ -9,7 +9,7 @@ from agenci import badacz, dane, silnik, sygnaly
 
 KAT = Path(__file__).parent.parent / "agenci"
 METODY = [("st", {"mnoznik": 3.0}), ("st_ocena", {"prog": 65}), ("donchian", {"we": 20, "wy": 10}),
-          ("ema", {"s": 20, "w": 100}), ("glos", {}), ("rsi_cofniecie", {})]
+          ("ema", {"s": 20, "w": 100}), ("glos", {}), ("rsi_cofniecie", {}), ("momentum", {"okna": [7, 14, 28]})]
 
 
 def swiece(n=1500, ziarno=1, dryf=0.0):

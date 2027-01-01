@@ -26,3 +26,24 @@
 **Zastrzeżenie:** parametry Flip Zones 2.0 mogły być dobierane na danych, które tu są "odłożone". Nie wiemy tego, więc ten wynik może być zawyżony.
 
 **Co dalej:** obie próby są obserwowane na danych od 2027-01-01 (`nazywo`), których nikt jeszcze nie widział.
+
+## Runda 2, 2027-01-01
+
+**Hipoteza:** momentum czasowe. Kierunek ostatnich 1 do 4 tygodni utrzymuje się, bo część rynku reaguje z opóźnieniem. Zapisana w `rundy/002.json` przed testem, 8 wariantów.
+
+**Fakty** (archiwum Binance, świece 1D złożone z 4H do 2026-12-31 20:00 UTC, okres uczący do 06.2025, koszty jak w rundzie 1, funding nieliczony):
+
+| Próba | Zwrot | Obsunięcie | PF | t nadwyżki | Zwrot bez SOL | t nadwyżki bez SOL |
+|---|---|---|---|---|---|---|
+| momentum 28 dni, oba kierunki | 27,0% | 2,9% | 1,85 | 2,03 | 19,1% | 1,45 |
+| zgoda 7, 14 i 28 dni, oba kierunki | 21,4% | 3,0% | 1,53 | 1,99 | 16,5% | 1,56 |
+
+60 prób łącznie, próg t = 3,14. **Żadna nie przeszła**, więc danych odłożonych nie ruszano.
+
+**Dlaczego nie przeszło:** oba najlepsze warianty są na plusie na 7 z 7 monet, ale większość zysku niosą BTC i SOL. Bez SOL t spada do około 1,5. Okno 7 dni jest najsłabsze (t 0,85 i 0,50).
+
+**Hipoteza, nie fakt:** momentum i EMA 20/100 mogą zarabiać na tych samych kilku dużych ruchach. Jeśli tak, kolejne odmiany trendu nie dodadzą nowego dowodu. Korelacji ich wyników jeszcze nie policzono.
+
+**Co dalej:** przed następną metodą trendową policzyć korelację dziennych wyników momentum 28 i EMA 20/100. Jeśli jest wysoka, następna runda ma szukać innego źródła zysku, na przykład fundingu, o ile archiwum go udostępnia.
+
+**Wskaźniki:** na 60 świecach BTC 4H (TradingView, odczyt 2027-01-01 około 18:25 UTC) strażnik i oryginał Flip Zones dały te same dwa sygnały na tych samych świecach: SELL na świecy otwartej 29.12 16:00 UTC i BUY na świecy otwartej 31.12 00:00 UTC.

@@ -1,0 +1,7 @@
+{"nr": 2,
+ "hipoteza": "Momentum czasowe: kierunek ostatnich 1 do 4 tygodni utrzymuje się, bo kupujący z opóźnieniem reagują na informację, a tłum dołącza do ruchu stopniowo. Płacą ci, którzy sprzedają zwycięzców za wcześnie i trzymają przegranych.",
+ "czym_rozni_sie_od_1": "Jedna decyzja dziennie na podstawie zwrotu, bez linii, progów i oceny. Metoda zgoda3 nie ma strojonego parametru: wymaga zgody co najmniej 2 z 3 okien.",
+ "wybor": "Sprawdzian tylko dla próby, która przejdzie wszystkie bramki. Gdy przejdzie kilka, idzie ta z najwyższym t_nadwyzki. Ustalone przed testem.",
+ "kierunki": ["oba", "long"], "interwaly": ["1d"],
+ "metody": [
+  {"metoda": "momentum", "parametry": [{"okna": [7]}, {"okna": [14]}, {"okna": [28]}, {"okna": [7, 14, 28]}]}]}
